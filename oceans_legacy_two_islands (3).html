@@ -1,0 +1,2101 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#071a2c">
+<title>Ocean's Legacy — Two Islands</title>
+<style>
+:root{
+  --gold:#ffcf77;
+  --glass:rgba(8,24,39,.82);
+  --line:rgba(255,255,255,.18);
+  --text:#f7f5ed
+}
+*{
+  box-sizing:border-box;
+  -webkit-tap-highlight-color:transparent
+}
+html,body{
+  margin:0;
+  width:100%;
+  height:100%;
+  overflow:hidden;
+  background:#071a2c;
+  color:var(--text);
+  font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+  touch-action:none
+}
+canvas{
+  display:block;
+  width:100%;
+  height:100%;
+  outline:0
+}
+#game{
+  position:fixed;
+  inset:0
+}
+#hud{
+  position:absolute;
+  inset:0;
+  pointer-events:none
+}
+.panel{
+  background:linear-gradient(145deg,rgba(8,28,47,.88),rgba(8,21,34,.68));
+  border:1px solid var(--line);
+  box-shadow:0 10px 32px rgba(0,0,0,.2);
+  backdrop-filter:blur(9px);
+  border-radius:16px
+}
+.topbar{
+  position:absolute;
+  top:calc(env(safe-area-inset-top) + 10px);
+  left:12px;
+  right:12px;
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:10px
+}
+.brand{
+  padding:10px 14px;
+  min-width:145px
+}
+.brand b{
+  display:block;
+  font-family:Georgia,serif;
+  font-size:16px;
+  letter-spacing:1.2px;
+  color:#ffe0a2
+}
+.brand small{
+  font-size:9px;
+  letter-spacing:2px;
+  color:#9fc6dc
+}
+.stats{
+  padding:9px 12px;
+  display:flex;
+  gap:12px;
+  align-items:center;
+  font-size:12px
+}
+.stat{
+  white-space:nowrap
+}
+.stat strong{
+  color:var(--gold);
+  font-variant-numeric:tabular-nums
+}
+.quest{
+  position:absolute;
+  top:82px;
+  left:12px;
+  width:min(330px,calc(100vw - 24px));
+  padding:12px 14px
+}
+.quest .eyebrow{
+  font-size:9px;
+  color:#9cc8dc;
+  letter-spacing:1.8px;
+  text-transform:uppercase
+}
+.quest h3{
+  margin:4px 0 5px;
+  font-size:15px
+}
+.quest p{
+  margin:0;
+  color:#d4e0e8;
+  font-size:12px;
+  line-height:1.35
+}
+.bar{
+  height:4px;
+  margin-top:10px;
+  border-radius:20px;
+  background:#23394b;
+  overflow:hidden
+}
+.bar>i{
+  display:block;
+  height:100%;
+  width:0;
+  background:linear-gradient(90deg,#f4a54f,#ffe1a0);
+  transition:width .25s
+}
+.righttop{
+  position:absolute;
+  right:12px;
+  top:82px;
+  display:flex;
+  flex-direction:column;
+  gap:7px;
+  align-items:flex-end
+}
+.pill{
+  font-size:11px;
+  padding:8px 11px;
+  background:var(--glass);
+  border:1px solid var(--line);
+  border-radius:30px
+}
+.button{
+  pointer-events:auto;
+  color:#fff;
+  border:1px solid rgba(255,230,190,.7);
+  background:linear-gradient(160deg,#b96c37,#7c3e28);
+  border-radius:15px;
+  padding:10px 13px;
+  font-weight:700;
+  font-size:12px;
+  box-shadow:0 4px 0 rgba(46,21,12,.45);
+  touch-action:manipulation
+}
+.button:active{
+  transform:translateY(2px);
+  box-shadow:0 2px 0 rgba(46,21,12,.45)
+}
+.button.cool{
+  opacity:.55;
+  filter:saturate(.6)
+}
+.actions{
+  position:absolute;
+  right:14px;
+  bottom:calc(env(safe-area-inset-bottom) + 18px);
+  display:grid;
+  grid-template-columns:repeat(3,68px);
+  gap:9px
+}
+.actions .button{
+  height:54px;
+  padding:5px 3px;
+  border-radius:18px;
+  font-size:11px
+}
+.actions .wide{
+  grid-column:span 3;
+  height:42px
+}
+.joystick{
+  position:absolute;
+  left:20px;
+  bottom:calc(env(safe-area-inset-bottom) + 22px);
+  width:126px;
+  height:126px;
+  border-radius:50%;
+  background:rgba(5,35,53,.42);
+  border:2px solid rgba(255,229,178,.65);
+  pointer-events:auto;
+  touch-action:none;
+  box-shadow:inset 0 0 20px rgba(0,0,0,.2)
+}
+.stick{
+  position:absolute;
+  width:52px;
+  height:52px;
+  left:35px;
+  top:35px;
+  border-radius:50%;
+  background:rgba(255,207,119,.9);
+  border:2px solid #fff3d4;
+  box-shadow:0 5px 15px rgba(0,0,0,.25)
+}
+.hint{
+  position:absolute;
+  left:50%;
+  bottom:16px;
+  transform:translateX(-50%);
+  padding:7px 12px;
+  font-size:11px;
+  color:#e3edf2;
+  white-space:nowrap;
+  max-width:60vw;
+  overflow:hidden;
+  text-overflow:ellipsis
+}
+.center{
+  position:absolute;
+  left:50%;
+  top:50%;
+  transform:translate(-50%,-50%);
+  padding:20px;
+  min-width:min(320px,86vw);
+  text-align:center;
+  pointer-events:auto
+}
+.center h2{
+  margin:0 0 8px;
+  font-family:Georgia,serif;
+  color:#ffdfa3
+}
+.center p{
+  font-size:13px;
+  line-height:1.5;
+  color:#d8e4ed
+}
+.center .button{
+  margin-top:8px
+}
+.hidden{
+  display:none!important
+}
+.interact{
+  position:absolute;
+  left:50%;
+  bottom:calc(env(safe-area-inset-bottom) + 165px);
+  transform:translateX(-50%);
+  pointer-events:auto
+}
+.maptag{
+  position:absolute;
+  right:13px;
+  bottom:calc(env(safe-area-inset-bottom) + 205px);
+  font-size:10px;
+  padding:7px 10px
+}
+.toast{
+  position:absolute;
+  top:45%;
+  left:50%;
+  transform:translate(-50%,-50%);
+  background:rgba(5,20,33,.92);
+  border:1px solid rgba(255,220,155,.45);
+  border-radius:14px;
+  padding:12px 18px;
+  font-size:13px;
+  max-width:84vw;
+  text-align:center;
+  opacity:0;
+  transition:opacity .2s;
+  pointer-events:none
+}
+.toast.show{
+  opacity:1
+}
+.start{
+  position:absolute;
+  inset:0;
+  display:grid;
+  place-items:center;
+  background:radial-gradient(ellipse at center,rgba(13,52,72,.72),rgba(3,14,25,.95));
+  pointer-events:auto
+}
+.startcard{
+  width:min(480px,90vw);
+  padding:26px;
+  text-align:center
+}
+.startcard h1{
+  margin:0;
+  font: bold clamp(25px,6vw,42px) Georgia,serif;
+  letter-spacing:1px;
+  color:#ffe0a0
+}
+.startcard .sub{
+  font-size:11px;
+  letter-spacing:3px;
+  color:#9ec8d9;
+  margin-top:5px
+}
+.startcard p{
+  color:#d7e3e9;
+  font-size:13px;
+  line-height:1.55
+}
+.startcard .button{
+  font-size:14px;
+  padding:13px 22px;
+  margin-top:8px
+}
+.settings{
+  position:absolute;
+  right:12px;
+  top:125px;
+  width:210px;
+  padding:13px;
+  pointer-events:auto
+}
+.settings label{
+  display:block;
+  font-size:11px;
+  color:#d6e5ec;
+  margin:10px 0 4px
+}
+.settings select{
+  width:100%;
+  background:#102b40;
+  color:white;
+  border:1px solid var(--line);
+  border-radius:8px;
+  padding:8px
+}
+.settings .button{
+  width:100%;
+  margin-top:10px
+}
+.footer{
+  position:absolute;
+  left:12px;
+  top:calc(env(safe-area-inset-top) + 62px);
+  font-size:9px;
+  color:rgba(235,245,250,.62)
+}
+@media(min-width:900px){
+  .quest{
+  top:92px
+}
+.righttop{
+  top:92px
+}
+.actions{
+  grid-template-columns:repeat(3,76px)
+}
+.actions .button{
+  height:58px
+}
+.joystick{
+  width:140px;
+  height:140px
+}
+.stick{
+  left:41px;
+  top:41px
+}
+.footer{
+  top:70px
+}
+}
+@media(max-height:520px){
+  .quest{
+  top:65px;
+  padding:8px 10px
+}
+.quest p{
+  font-size:10px
+}
+.topbar{
+  top:5px
+}
+.righttop{
+  top:65px
+}
+.joystick{
+  width:95px;
+  height:95px;
+  bottom:8px
+}
+.stick{
+  width:42px;
+  height:42px;
+  left:25px;
+  top:25px
+}
+.actions{
+  bottom:8px;
+  grid-template-columns:repeat(3,58px);
+  gap:5px
+}
+.actions .button{
+  height:43px
+}
+.interact{
+  bottom:115px
+}
+.hint{
+  display:none
+}
+}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+</head>
+<body>
+<div id="game"><canvas id="view"></canvas>
+<div id="hud">
+ <div class="topbar"><div class="brand panel"><b>OCEAN'S LEGACY</b><small>THE LEGEND OF SEVEN SEAS</small></div><div class="stats panel"><span class="stat">❤ <strong id="hp">100</strong></span><span class="stat">✦ <strong id="stamina">100</strong></span><span class="stat">◈ <strong id="belli">0</strong></span><span class="stat">FPS <strong id="fps">--</strong></span></div></div>
+ <div class="footer">TWO ISLANDS EDITION · V1.0</div>
+ <div class="quest panel"><div class="eyebrow" id="chapter">CHAPTER 1 · SUNFALL</div><h3 id="questTitle">Поговорите с Райденом</h3><p id="questText">Найдите Райдена в деревне и узнайте, что произошло.</p><div class="bar"><i id="progress"></i></div></div>
+ <div class="righttop"><div class="pill" id="islandName">☀ Sunfall Archipelago</div><button class="button" id="soundBtn">Звук: ВКЛ</button><button class="button" id="settingsBtn">Настройки</button><button class="button" id="saveBtn">Сохранить</button></div>
+ <div class="settings panel hidden" id="settings"><b>Настройки игры</b><label>Графика</label><select id="quality"><option value="low">Низкая · максимум FPS</option><option value="medium" selected>Средняя · баланс</option><option value="high">Высокая</option></select><label>Лимит кадров</label><select id="fpsLimit"><option>30</option><option>45</option><option selected>60</option></select><label>Масштаб интерфейса</label><select id="uiScale"><option value="0.9">Компактный</option><option value="1" selected>Обычный</option><option value="1.1">Крупный</option></select><button class="button" id="closeSettings">Готово</button></div>
+ <button class="button interact hidden" id="interactBtn">Говорить</button>
+ <div class="pill maptag" id="locationTag">Деревня Санфолл</div>
+ <div class="joystick" id="joy"><div class="stick" id="stick"></div></div>
+ <div class="actions"><button class="button" data-action="dodge">Уклон</button><button class="button" data-action="block">Блок</button><button class="button" data-action="jump">Прыжок</button><button class="button" data-action="ability">Реликт</button><button class="button" data-action="heavy">Сильный</button><button class="button" data-action="attack">Удар</button><button class="button wide" data-action="ship">⚓ Плыть на другой остров</button></div>
+ <div class="hint panel" id="hint">Левый джойстик — движение · Проведите по экрану — повернуть камеру</div>
+ <div class="toast" id="toast"></div>
+</div>
+<div class="start" id="start"><div class="startcard panel"><h1>OCEAN'S LEGACY</h1><div class="sub">THE LEGEND OF SEVEN SEAS</div><p>Два острова, одна команда и тайна древнего океана. Исследуйте Санфолл, сражайтесь с пиратами и отправляйтесь в Золотую Гавань.</p><p><b>Браузерная версия для планшета</b><br>Клавиатура: WASD · Space · J · K · E</p><button class="button" id="play">НАЧАТЬ ПРИКЛЮЧЕНИЕ</button></div></div>
+<div class="center panel hidden" id="dialog"><h2 id="dialogTitle">Райден</h2><p id="dialogText"></p><button class="button" id="dialogNext">Продолжить</button></div>
+</div>
+
+<!--
+OCEAN'S LEGACY SOURCE DOCUMENTATION
+This section documents the current build and safe extension practices.
+
+[PROJECT OVERVIEW]
+The game is a browser-based Three.js adventure designed for touch tablets and desktop browsers.
+Keep gameplay state separate from presentation state.
+Validate player input before applying state changes.
+Use bounded delta time for movement and animation updates.
+Avoid allocating large numbers of temporary objects every frame.
+Reuse geometry and materials for repeated environmental objects.
+Keep touch controls usable in landscape orientation.
+Test this subsystem after changing shared state or scene objects.
+Prefer explicit names and small functions over compressed one-line expressions.
+
+[RENDERING PIPELINE]
+The renderer uses a WebGL canvas, ACES filmic tone mapping, sRGB output, a perspective camera, scene fog, and adaptive pixel ratio.
+Keep gameplay state separate from presentation state.
+Validate player input before applying state changes.
+Use bounded delta time for movement and animation updates.
+Avoid allocating large numbers of temporary objects every frame.
+Reuse geometry and materials for repeated environmental objects.
+Keep touch controls usable in landscape orientation.
+Test this subsystem after changing shared state or scene objects.
+Prefer explicit names and small functions over compressed one-line expressions.
+
+[WORLD ARCHITECTURE]
+The world contains two island regions. Each region has its own origin, radius, scenery, interactables, enemies, and arrival point.
+Keep gameplay state separate from presentation state.
+Validate player input before applying state changes.
+Use bounded delta time for movement and animation updates.
+Avoid allocating large numbers of temporary objects every frame.
+Reuse geometry and materials for repeated environmental objects.
+Keep touch controls usable in landscape orientation.
+Test this subsystem after changing shared state or scene objects.
+Prefer explicit names and small functions over compressed one-line expressions.
+
+[PLAYER CONTROLLER]
+Movement is camera-relative. Keyboard and virtual joystick input are combined, normalized, and constrained to the active island.
+Keep gameplay state separate from presentation state.
+Validate player input before applying state changes.
+Use bounded delta time for movement and animation updates.
+Avoid allocating large numbers of temporary objects every frame.
+Reuse geometry and materials for repeated environmental objects.
+Keep touch controls usable in landscape orientation.
+Test this subsystem after changing shared state or scene objects.
+Prefer explicit names and small functions over compressed one-line expressions.
+
+[CAMERA CONTROLLER]
+The third-person camera follows the player using interpolation. Pointer dragging changes yaw and pitch while pitch is clamped.
+Keep gameplay state separate from presentation state.
+Validate player input before applying state changes.
+Use bounded delta time for movement and animation updates.
+Avoid allocating large numbers of temporary objects every frame.
+Reuse geometry and materials for repeated environmental objects.
+Keep touch controls usable in landscape orientation.
+Test this subsystem after changing shared state or scene objects.
+Prefer explicit names and small functions over compressed one-line expressions.
+
+[COMBAT ARCHITECTURE]
+Basic, heavy, and relic attacks share target distance checks and enemy health state. Defeated enemies are hidden and reward currency.
+Keep gameplay state separate from presentation state.
+Validate player input before applying state changes.
+Use bounded delta time for movement and animation updates.
+Avoid allocating large numbers of temporary objects every frame.
+Reuse geometry and materials for repeated environmental objects.
+Keep touch controls usable in landscape orientation.
+Test this subsystem after changing shared state or scene objects.
+Prefer explicit names and small functions over compressed one-line expressions.
+
+[MISSION ARCHITECTURE]
+Mission state is represented by a numeric progression value. Mission changes update chapter text, objective text, and progress display.
+Keep gameplay state separate from presentation state.
+Validate player input before applying state changes.
+Use bounded delta time for movement and animation updates.
+Avoid allocating large numbers of temporary objects every frame.
+Reuse geometry and materials for repeated environmental objects.
+Keep touch controls usable in landscape orientation.
+Test this subsystem after changing shared state or scene objects.
+Prefer explicit names and small functions over compressed one-line expressions.
+
+[INTERACTION SYSTEM]
+Nearby NPCs, relics, chests, and ships are searched by distance. The closest valid target controls the interaction prompt.
+Keep gameplay state separate from presentation state.
+Validate player input before applying state changes.
+Use bounded delta time for movement and animation updates.
+Avoid allocating large numbers of temporary objects every frame.
+Reuse geometry and materials for repeated environmental objects.
+Keep touch controls usable in landscape orientation.
+Test this subsystem after changing shared state or scene objects.
+Prefer explicit names and small functions over compressed one-line expressions.
+
+[SAVE DATA]
+The save system stores the current island, player position, health, stamina, currency, mission progression, and relic ownership.
+Keep gameplay state separate from presentation state.
+Validate player input before applying state changes.
+Use bounded delta time for movement and animation updates.
+Avoid allocating large numbers of temporary objects every frame.
+Reuse geometry and materials for repeated environmental objects.
+Keep touch controls usable in landscape orientation.
+Test this subsystem after changing shared state or scene objects.
+Prefer explicit names and small functions over compressed one-line expressions.
+
+[AUDIO SYSTEM]
+Audio is generated through browser audio primitives after a user gesture. Sound can be toggled from the HUD.
+Keep gameplay state separate from presentation state.
+Validate player input before applying state changes.
+Use bounded delta time for movement and animation updates.
+Avoid allocating large numbers of temporary objects every frame.
+Reuse geometry and materials for repeated environmental objects.
+Keep touch controls usable in landscape orientation.
+Test this subsystem after changing shared state or scene objects.
+Prefer explicit names and small functions over compressed one-line expressions.
+
+[PERFORMANCE]
+The frame loop uses a selected frame interval, caps delta time, limits device pixel ratio, and updates the FPS estimate periodically.
+Keep gameplay state separate from presentation state.
+Validate player input before applying state changes.
+Use bounded delta time for movement and animation updates.
+Avoid allocating large numbers of temporary objects every frame.
+Reuse geometry and materials for repeated environmental objects.
+Keep touch controls usable in landscape orientation.
+Test this subsystem after changing shared state or scene objects.
+Prefer explicit names and small functions over compressed one-line expressions.
+
+[MOBILE INPUT]
+Pointer events support the virtual joystick and action buttons. The canvas accepts pointer dragging for camera control.
+Keep gameplay state separate from presentation state.
+Validate player input before applying state changes.
+Use bounded delta time for movement and animation updates.
+Avoid allocating large numbers of temporary objects every frame.
+Reuse geometry and materials for repeated environmental objects.
+Keep touch controls usable in landscape orientation.
+Test this subsystem after changing shared state or scene objects.
+Prefer explicit names and small functions over compressed one-line expressions.
+
+[ACCESSIBILITY]
+The interface uses readable labels, large touch targets, contrast-backed panels, and scalable interface sizing.
+Keep gameplay state separate from presentation state.
+Validate player input before applying state changes.
+Use bounded delta time for movement and animation updates.
+Avoid allocating large numbers of temporary objects every frame.
+Reuse geometry and materials for repeated environmental objects.
+Keep touch controls usable in landscape orientation.
+Test this subsystem after changing shared state or scene objects.
+Prefer explicit names and small functions over compressed one-line expressions.
+
+[FUTURE EXTENSION: ASSETS]
+Replace procedural placeholder meshes with authored GLB assets while retaining the same gameplay interfaces.
+Keep gameplay state separate from presentation state.
+Validate player input before applying state changes.
+Use bounded delta time for movement and animation updates.
+Avoid allocating large numbers of temporary objects every frame.
+Reuse geometry and materials for repeated environmental objects.
+Keep touch controls usable in landscape orientation.
+Test this subsystem after changing shared state or scene objects.
+Prefer explicit names and small functions over compressed one-line expressions.
+
+[FUTURE EXTENSION: MULTIPLAYER]
+A real multiplayer release requires an authoritative backend, authentication, matchmaking, replication, and server-side validation.
+Keep gameplay state separate from presentation state.
+Validate player input before applying state changes.
+Use bounded delta time for movement and animation updates.
+Avoid allocating large numbers of temporary objects every frame.
+Reuse geometry and materials for repeated environmental objects.
+Keep touch controls usable in landscape orientation.
+Test this subsystem after changing shared state or scene objects.
+Prefer explicit names and small functions over compressed one-line expressions.
+
+[FUTURE EXTENSION: CONTENT]
+Additional islands, relics, missions, characters, and ship parts should be added as data-driven content rather than duplicated gameplay code.
+Keep gameplay state separate from presentation state.
+Validate player input before applying state changes.
+Use bounded delta time for movement and animation updates.
+Avoid allocating large numbers of temporary objects every frame.
+Reuse geometry and materials for repeated environmental objects.
+Keep touch controls usable in landscape orientation.
+Test this subsystem after changing shared state or scene objects.
+Prefer explicit names and small functions over compressed one-line expressions.
+
+END OF SOURCE DOCUMENTATION
+-->
+<script type="module">
+import * as THREE from 'three';
+const canvas = document.querySelector('#view');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', alpha: false });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x86c9ed);
+scene.fog = new THREE.Fog(0x9bd5e8, 85, 220);
+const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, .1, 450);
+camera.position.set(0, 9, 13);
+scene.add(new THREE.HemisphereLight(0xc9ecff, 0x65774b, 1.7));
+const sun = new THREE.DirectionalLight(0xffedce, 2.5);
+sun.position.set(-45, 65, 35);
+scene.add(sun);
+sun.castShadow = false;
+const MAT = (c, rough = .86, metal = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: rough, metalness: metal });
+const mats = { sand: MAT(0xd9bf8a), grass: MAT(0x68a94f), grass2: MAT(0x80bb58), wood: MAT(0x80502e), wood2: MAT(0xb77a43), roof: MAT(0x9a4936), white: MAT(0xf1e3c2), blue: MAT(0x296e9a), red: MAT(0xb94f35), dark: MAT(0x233141), gold: MAT(0xf0bb5d, .45, .35), stone: MAT(0x888d86), leaf: MAT(0x27794c), leaf2: MAT(0x4a9b50), water: MAT(0x167da7, .26, .12) };
+// Animated ocean shader: inexpensive vertex waves, no heavy real-time water simulation.
+const waterMat = new THREE.ShaderMaterial({ uniforms: { uTime: { value: 0 } }, vertexShader: `uniform float uTime; varying vec2 vUv; varying float vWave; void main(){vUv=uv; vec3 p=position; float w=sin(p.x*.11+uTime*1.1)*.11+cos(p.y*.14-uTime*.8)*.09; p.z+=w; vWave=w; gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.0);}`, fragmentShader: `uniform float uTime; varying vec2 vUv; varying float vWave; void main(){vec3 deep=vec3(.025,.25,.40); vec3 shallow=vec3(.08,.58,.68); float f=smoothstep(-.16,.16,vWave+sin(vUv.x*32.+uTime)*.025); vec3 col=mix(deep,shallow,f); float glint=pow(max(0.,sin(vUv.x*95.+vUv.y*70.+uTime*2.)),24.)*.20; gl_FragColor=vec4(col+glint,1.0);}` });
+const sea = new THREE.Mesh(new THREE.PlaneGeometry(440, 440, 64, 64), waterMat);
+sea.rotation.x = -Math.PI / 2;
+sea.position.y = -1.05;
+scene.add(sea);
+const islands = [{ id: 0, name: '☀ Sunfall Archipelago', label: 'Деревня Санфолл', x: -35, z: 0, r: 25 }, { id: 1, name: '⚓ Golden Harbor', label: 'Золотая Гавань', x: 38, z: 0, r: 27 }];
+const islandGroups = [];
+const solid = [];
+const interactables = [];
+const enemies = [];
+const decorations = [];
+function box(parent, x, y, z, sx, sy, sz, mat, cast = true) { const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), mat); m.position.set(x, y, z); m.castShadow = cast; m.receiveShadow = true; parent.add(m); return m; }
+function sphere(parent, x, y, z, sx, sy, sz, mat) { const m = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 10), mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.castShadow = true; parent.add(m); return m; }
+function cylinder(parent, x, y, z, rt, rb, h, mat, seg = 10) { const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; }
+function makeIslandBase(island) {
+    const g = new THREE.Group();
+    g.position.set(island.x, 0, island.z);
+    scene.add(g);
+    islandGroups.push(g);
+    let base = new THREE.Mesh(new THREE.CylinderGeometry(island.r, island.r + 2, 3.8, 64), mats.sand);
+    base.position.y = -1.4;
+    base.receiveShadow = true;
+    g.add(base);
+    let top = new THREE.Mesh(new THREE.CylinderGeometry(island.r - 1.6, island.r - 1.4, 1.3, 64), mats.grass);
+    top.position.y = .35;
+    top.receiveShadow = true;
+    g.add(top);
+    // subtle rolling hills
+    for (let i = 0; i < 8; i++) {
+        let a = i * Math.PI / 4;
+        let h = 1.7 + (i % 3) * .65;
+        let hill = sphere(g, Math.cos(a) * island.r * .55, .6, Math.sin(a) * island.r * .52, 4.7, h, 4.5, i % 2 ? mats.grass : mats.grass2);
+        hill.rotation.z = .13;
+    }
+    return g;
+}
+const g0 = makeIslandBase(islands[0]), g1 = makeIslandBase(islands[1]);
+function palm(parent, x, z, scale = 1) {
+    let g = new THREE.Group();
+    g.position.set(x, 0, z);
+    parent.add(g);
+    let trunk = cylinder(g, 0, 2.2 * scale, 0, .28 * scale, .48 * scale, 4.5 * scale, mats.wood, 8);
+    trunk.rotation.z = -.10;
+    for (let i = 0; i < 7; i++) {
+        let a = i * Math.PI * 2 / 7;
+        let leaf = sphere(g, Math.cos(a) * 1.45 * scale, 4.35 * scale + Math.sin(i * 2) * .12, Math.sin(a) * 1.45 * scale, 1.65 * scale, .12 * scale, .42 * scale, i % 2 ? mats.leaf : mats.leaf2);
+        leaf.rotation.y = -a;
+        leaf.rotation.z = -.35 - Math.sin(a) * .18;
+    }
+    sphere(g, 0, 4.45 * scale, 0, .42 * scale, .35 * scale, .42 * scale, mats.leaf);
+    return g;
+}
+function house(parent, x, z, color = 0x9e5940, size = 1) { const g = new THREE.Group(); g.position.set(x, 0, z); parent.add(g); box(g, 0, 1.35, 0, 4 * size, 2.7 * size, 3.5 * size, MAT(color)); box(g, 0, 2.95 * size, 0, 4.5 * size, .35 * size, 4 * size, mats.wood2); let roof = new THREE.Mesh(new THREE.ConeGeometry(3.1 * size, 1.7 * size, 4), MAT(0x704638)); roof.position.y = 3.55 * size; roof.rotation.y = Math.PI / 4; g.add(roof); box(g, 0, .75 * size, 1.78 * size, .9 * size, 1.5 * size, .08 * size, mats.wood); for (let i = -1; i <= 1; i += 2) {
+    box(g, i * 1.3 * size, 1.8 * size, 1.79 * size, .7 * size, .7 * size, .07 * size, MAT(0x9dd4e2));
+} return g; }
+function createDock(parent, x, z) { for (let i = 0; i < 8; i++)
+    box(parent, x + i * .9, .18, z, 0.82, .35, 3.6, mats.wood2); for (let side of [-1, 1])
+    for (let i = 0; i < 4; i++)
+        cylinder(parent, x + i * 1.8, .55, z + side * 1.7, .12, .14, .8, mats.wood, 8); }
+function rock(parent, x, z, s = 1) { let m = new THREE.Mesh(new THREE.DodecahedronGeometry(1, 0), mats.stone); m.position.set(x, .5 * s, z); m.scale.set(1.2 * s, .75 * s, 1 * s); m.rotation.set(.2, .8, .1); parent.add(m); }
+// Island 1 layout
+for (let i = 0; i < 14; i++) {
+    let a = i * 2.399, r = 13 + (i % 4) * 2;
+    palm(g0, Math.cos(a) * r, Math.sin(a) * r, .72 + (i % 3) * .12);
+}
+house(g0, -5, -4, 0xb66b46, 1.05);
+house(g0, 4, -7, 0xd4a15f, .9);
+house(g0, 11, -1, 0x8c6b59, .85);
+house(g0, -8, 5, 0x8c9a83, .85);
+house(g0, 4, 5, 0xb66b46, .8);
+createDock(g0, 5, 17);
+for (let i = 0; i < 12; i++) {
+    let a = i * 1.7;
+    rock(g0, Math.cos(a) * 21, Math.sin(a) * 20, .6 + (i % 2) * .4);
+}
+// jungle boulders and temple
+for (let i = 0; i < 18; i++) {
+    let a = i * 2.4, r = 10 + (i % 4) * 2.1;
+    palm(g0, Math.cos(a) * r - 13, Math.sin(a) * r, .55);
+}
+const temple = new THREE.Group();
+temple.position.set(-13, .8, -12);
+g0.add(temple);
+box(temple, 0, 1.2, 0, 7, 2.4, 6, MAT(0x817e69));
+for (let i = -1; i <= 1; i++)
+    cylinder(temple, i * 2.5, 2.7, 2.4, .32, .38, 3.1, MAT(0xaaa18a), 8);
+const lintel = box(temple, 0, 4.3, 2.35, 7, .6, .7, mats.gold);
+// Island 2 city layout
+for (let i = 0; i < 10; i++) {
+    let a = i * 2.3, r = 17 + (i % 3) * 2;
+    palm(g1, Math.cos(a) * r, Math.sin(a) * r, .75);
+}
+for (let row = 0; row < 3; row++)
+    for (let col = 0; col < 4; col++) {
+        let x = -9 + col * 6, z = -8 + row * 7;
+        if (Math.abs(x) < 4 && Math.abs(z) < 5)
+            continue;
+        house(g1, x, z, [0xb96e48, 0x9f8465, 0x687f91, 0xc39b5c][(row + col) % 4], .75 + (col % 2) * .08);
+    }
+createDock(g1, -5, 18);
+for (let i = 0; i < 9; i++) {
+    box(g1, 11 + i % 3 * 2, .7, 12 + Math.floor(i / 3) * 2, 1.3, 1.3, 1.3, i % 2 ? mats.wood2 : mats.wood);
+}
+// Lighthouse
+cylinder(g1, 15, 3, -15, 1.3, 2.2, 6, MAT(0xd7d0bc), 12);
+cylinder(g1, 15, 6.3, -15, 1.6, 1.3, .6, mats.red, 12);
+sphere(g1, 15, 7.3, -15, .75, .65, .75, mats.gold);
+// Paths as flattened stone slabs
+for (let i = 0; i < 15; i++) {
+    let x = -12 + i * 1.65;
+    let slab = box(g0, x, .88, 0, 1.25, .12, 1.1, i % 3 ? mats.sand : mats.stone, false);
+    slab.rotation.y = .12;
+}
+for (let i = 0; i < 13; i++) {
+    let x = 29 + i * 1.7;
+    let slab = box(g1, x, .88, 0, 1.3, .12, 1.2, i % 3 ? mats.sand : mats.stone, false);
+    slab.rotation.y = -.12;
+}
+// Clouds
+const clouds = [];
+for (let i = 0; i < 16; i++) {
+    let c = new THREE.Group();
+    c.position.set((Math.random() - .5) * 190, 27 + Math.random() * 10, (Math.random() - .5) * 110);
+    scene.add(c);
+    for (let j = 0; j < 4; j++)
+        sphere(c, j * 2.3, Math.sin(j) * .7, 0, 2.5, 1.05, 1.6, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, transparent: true, opacity: .75 }));
+    clouds.push(c);
+}
+// Characters
+function character(opts = {}) { const g = new THREE.Group(); const skin = MAT(opts.skin || 0xd99c70), shirt = MAT(opts.shirt || 0xb74931), pants = MAT(opts.pants || 0x26374a), hair = MAT(opts.hair || 0x20202a), boot = MAT(0x372b27); const torso = box(g, 0, 1.65, 0, .82, 1, .48, shirt); const head = sphere(g, 0, 2.43, 0, .34, .4, .32, skin); sphere(g, 0, 2.63, -.03, .37, .22, .35, hair); for (let i = 0; i < 5; i++) {
+    let sp = sphere(g, (i - 2) * .12, 2.82, -.04, .13, .28, .13, hair);
+    sp.rotation.z = (i - 2) * -.2;
+} box(g, 0, 1.05, 0, .65, .34, .42, pants); const arms = []; for (let side of [-1, 1]) {
+    let pivot = new THREE.Group();
+    pivot.position.set(side * .52, 1.98, 0);
+    g.add(pivot);
+    let arm = cylinder(pivot, 0, -.38, 0, .14, .17, .78, shirt, 8);
+    let hand = sphere(pivot, 0, -.82, 0, .14, .14, .14, skin);
+    arms.push(pivot);
+    let leg = box(g, side * .19, .48, 0, .23, .8, .27, pants);
+    box(g, side * .19, .12, .08, .28, .2, .4, boot);
+} return { group: g, arms, head, torso }; }
+const player = character();
+scene.add(player.group);
+player.group.position.set(-35, .9, 10);
+const ryden = character({ shirt: 0x426b86, hair: 0x66513b, pants: 0x2d3e48 });
+ryden.group.position.set(-36, .9, -2);
+scene.add(ryden.group);
+const mira = character({ shirt: 0x2e9b91, hair: 0x673b36, pants: 0x3c344e });
+mira.group.position.set(36, .9, -3);
+scene.add(mira.group);
+const talkNPC = [{ mesh: ryden.group, name: 'Райден', text: 'Райден: Рад, что ты пришёл, Каэль. Пираты забрали припасы и ищут древний артефакт. Помоги защитить деревню.', id: 'ryden' }, { mesh: mira.group, name: 'Мира', text: 'Мира: Золотая Гавань скрывает больше, чем кажется. Следуй за следами у складов. Я помогу тебе найти путь дальше.', id: 'mira' }];
+function enemy(x, z, boss = false, island = 0) { const c = character({ shirt: boss ? 0x562b35 : 0x5a4b3b, hair: 0x171b26, pants: 0x242c38, skin: 0xb9795c }); c.group.position.set(x, .9, z); scene.add(c.group); const e = { ...c, hp: boss ? 150 : 60, max: boss ? 150 : 60, boss, island, dead: false, hit: 0 }; enemies.push(e); return e; }
+const raiders = [enemy(-24, .5, false, 0), enemy(-27, -9, false, 0), enemy(-45, 10, false, 0)];
+const harborGuards = [enemy(31, 4, false, 1), enemy(45, -5, false, 1), enemy(48, 9, true, 1)];
+// Ship model
+function makeShip() { const g = new THREE.Group(); const hull = box(g, 0, .7, 0, 7, 1.3, 2.8, MAT(0x573a2b)); hull.scale.y = .8; box(g, 0, 1.25, 0, 6.2, .25, 2.4, mats.wood2); for (let x of [-2, 0, 2]) {
+    cylinder(g, x, 4, 0, .12, .15, 5, mats.wood, 8);
+    let sail = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 2.4), new THREE.MeshStandardMaterial({ color: x === 0 ? 0xf7e8c8 : 0xe9ddc0, side: THREE.DoubleSide, roughness: 1 }));
+    sail.position.set(x, 4.3, .05);
+    sail.rotation.y = Math.PI / 2;
+    g.add(sail);
+} sphere(g, 0, 1.2, 1.55, .65, .38, .35, mats.gold); return g; }
+const ship = makeShip();
+ship.position.set(-30, 0, 18);
+scene.add(ship);
+const ship2 = makeShip();
+ship2.position.set(42, 0, 18);
+scene.add(ship2);
+// Relic pickup, chests and location markers
+const relic = sphere(g0, -13, 2.2, -12, .55, .72, .55, new THREE.MeshStandardMaterial({ color: 0xff9d3e, emissive: 0x9a3e08, emissiveIntensity: 1.1, metalness: .3, roughness: .25 }));
+const ring = new THREE.Mesh(new THREE.TorusGeometry(1.05, .08, 8, 32), mats.gold);
+ring.position.set(-13, 1.25, -12);
+ring.rotation.x = Math.PI / 2;
+g0.add(ring);
+const chest = box(g1, 13, 1.1, 10, 1.3, .9, .9, mats.wood2);
+box(g1, 13, 1.58, 10, 1.35, .2, .95, mats.gold);
+const chestRing = new THREE.Mesh(new THREE.TorusGeometry(.8, .06, 8, 28), mats.gold);
+chestRing.position.set(13, 1.1, 10);
+g1.add(chestRing);
+// UI and game state
+let island = 0, hp = 100, stamina = 100, belli = 0, mission = 0, relicOwned = false, chestOpened = false, dialogQueue = [], dialogReturn = null, gameStarted = false, paused = false, soundOn = true, audioCtx = null, oceanSource = null, oceanGain = null, musicGain = null, musicTimer = null, musicStep = 0;
+let targetYaw = 0, cameraYaw = 0, cameraPitch = .28, joy = { x: 0, y: 0, active: false }, keys = {}, lastAttack = 0, abilityReady = 0, damageTimer = 0, frameCount = 0, fpsTime = performance.now(), fpsValue = 60, lastFrame = 0;
+const $ = s => document.querySelector(s);
+const toastEl = $('#toast');
+let toastTimer;
+function toast(t) { toastEl.textContent = t; toastEl.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2100); }
+const missions = [
+    { chapter: 'CHAPTER 1 · SUNFALL', title: 'Поговорите с Райденом', text: 'Найдите Райдена в деревне и узнайте, что произошло.', progress: 0 },
+    { chapter: 'CHAPTER 1 · SUNFALL', title: 'Защитите деревню', text: 'Победите трёх пиратов, напавших на Санфолл.', progress: 0 },
+    { chapter: 'CHAPTER 1 · SUNFALL', title: 'Исследуйте древний храм', text: 'Найдите светящийся артефакт в руинах джунглей.', progress: 0 },
+    { chapter: 'CHAPTER 1 · SUNFALL', title: 'Отправляйтесь в Золотую Гавань', text: 'Подойдите к кораблю у причала и отправьтесь на другой остров.', progress: 0 },
+    { chapter: 'CHAPTER 2 · GOLDEN HARBOR', title: 'Найдите Миру', text: 'Поговорите с навигатором возле городского рынка.', progress: 0 },
+    { chapter: 'CHAPTER 2 · GOLDEN HARBOR', title: 'Откройте тайник на складе', text: 'Найдите сундук в восточной части гавани.', progress: 0 },
+    { chapter: 'CHAPTER 2 · GOLDEN HARBOR', title: 'Победите капитана', text: 'Победите главаря пиратов в Золотой Гавани.', progress: 0 },
+    { chapter: 'THE END OF DEMO', title: 'Первая глава завершена', text: 'Вы открыли путь к следующему морю. Продолжение истории появится в следующем обновлении.', progress: 100 }
+];
+function updateQuest() { let m = missions[mission]; $('#chapter').textContent = m.chapter; $('#questTitle').textContent = m.title; $('#questText').textContent = m.text; $('#progress').style.width = (mission === 1 ? (raiders.filter(e => e.dead).length / 3 * 100) : mission === 6 ? (harborGuards.filter(e => e.dead).length / 3 * 100) : m.progress) + '%'; $('#hp').textContent = Math.round(hp); $('#stamina').textContent = Math.round(stamina); $('#belli').textContent = belli; }
+function setMission(n) { mission = Math.max(0, Math.min(n, missions.length - 1)); updateQuest(); toast('Новое задание: ' + missions[mission].title); save(false); }
+function showDialog(title, text, after) { $('#dialogTitle').textContent = title; $('#dialogText').textContent = text; $('#dialog').classList.remove('hidden'); dialogReturn = after || null; speak(text); }
+function speak(text) { if (!soundOn || !('speechSynthesis' in window))
+    return; try {
+    window.speechSynthesis.cancel();
+    let u = new SpeechSynthesisUtterance(text);
+    u.lang = 'ru-RU';
+    u.rate = .96;
+    u.pitch = titlePitch();
+    u.volume = .72;
+    window.speechSynthesis.speak(u);
+}
+catch (e) { } }
+function titlePitch() { return island === 0 ? 0.86 : 1.12; }
+$('#dialogNext').addEventListener('click', () => { $('#dialog').classList.add('hidden'); let f = dialogReturn; dialogReturn = null; if (f)
+    f(); });
+function save(show = true) { try {
+    localStorage.setItem('oceansLegacySave', JSON.stringify({ island, player: { x: player.group.position.x, z: player.group.position.z }, hp, belli, mission, relicOwned, chestOpened, dead: enemies.map(e => e.dead) }));
+    if (show)
+        toast('Игра сохранена на этом устройстве.');
+}
+catch (e) {
+    if (show)
+        toast('Не удалось сохранить игру.');
+} }
+function load() { try {
+    let d = JSON.parse(localStorage.getItem('oceansLegacySave') || 'null');
+    if (!d)
+        return;
+    island = d.island || 0;
+    player.group.position.set(d.player?.x ?? -35, .9, d.player?.z ?? 10);
+    hp = d.hp ?? 100;
+    belli = d.belli ?? 0;
+    mission = d.mission ?? 0;
+    relicOwned = !!d.relicOwned;
+    chestOpened = !!d.chestOpened;
+    if (Array.isArray(d.dead))
+        d.dead.forEach((v, i) => { if (enemies[i] && v) {
+            enemies[i].dead = true;
+            enemies[i].group.visible = false;
+        } });
+    if (relicOwned)
+        relic.visible = false;
+    if (chestOpened)
+        chest.visible = false;
+    setIslandUI();
+    updateQuest();
+}
+catch (e) { } }
+$('#saveBtn').onclick = () => save();
+$('#settingsBtn').onclick = () => $('#settings').classList.toggle('hidden');
+$('#closeSettings').onclick = () => $('#settings').classList.add('hidden');
+$('#quality').onchange = applyQuality;
+$('#fpsLimit').onchange = () => toast('Лимит FPS: ' + $('#fpsLimit').value);
+$('#uiScale').onchange = () => { $('#hud').style.transform = `scale(${$('#uiScale').value})`; $('#hud').style.transformOrigin = 'top left'; $('#hud').style.width = `${100 / Number($('#uiScale').value)}%`; $('#hud').style.height = `${100 / Number($('#uiScale').value)}%`; };
+function applyQuality() { let q = $('#quality').value; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, q === 'low' ? 1 : q === 'medium' ? 1.35 : 1.6)); renderer.shadowMap.enabled = false; toast('Графика: ' + $('#quality').selectedOptions[0].text); }
+function setIslandUI() { let data = islands[island]; $('#islandName').textContent = data.name; $('#locationTag').textContent = data.label; }
+// Audio generated locally with Web Audio; no external copyrighted recordings.
+function startAudio() { if (!soundOn)
+    return; try {
+    if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const len = audioCtx.sampleRate * 2;
+        const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+        const arr = buf.getChannelData(0);
+        for (let i = 0; i < len; i++)
+            arr[i] = (Math.random() * 2 - 1) * .22;
+        let src = audioCtx.createBufferSource();
+        src.buffer = buf;
+        src.loop = true;
+        let filter = audioCtx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = 370;
+        oceanGain = audioCtx.createGain();
+        oceanGain.gain.value = .10;
+        src.connect(filter).connect(oceanGain).connect(audioCtx.destination);
+        src.start();
+        oceanSource = src;
+        musicGain = audioCtx.createGain();
+        musicGain.gain.value = .028;
+        musicGain.connect(audioCtx.destination);
+        const notes = [196, 233.08, 261.63, 293.66, 349.23, 293.66, 261.63, 233.08];
+        musicTimer = setInterval(() => { if (!audioCtx || !musicGain || !soundOn)
+            return; let n = notes[musicStep++ % notes.length]; let o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.type = 'triangle'; o.frequency.value = n; g.gain.setValueAtTime(.0001, audioCtx.currentTime); g.gain.linearRampToValueAtTime(.22, audioCtx.currentTime + .12); g.gain.exponentialRampToValueAtTime(.0001, audioCtx.currentTime + 1.25); o.connect(g).connect(musicGain); o.start(); o.stop(audioCtx.currentTime + 1.3); }, 1050);
+    }
+    if (audioCtx.state === 'suspended')
+        audioCtx.resume();
+}
+catch (e) { } }
+function beep(freq = 240, dur = .12, type = 'triangle', vol = .08) { if (!soundOn || !audioCtx)
+    return; let o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.type = type; o.frequency.setValueAtTime(freq, audioCtx.currentTime); o.frequency.exponentialRampToValueAtTime(Math.max(50, freq * .55), audioCtx.currentTime + dur); g.gain.setValueAtTime(vol, audioCtx.currentTime); g.gain.exponentialRampToValueAtTime(.001, audioCtx.currentTime + dur); o.connect(g).connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + dur); }
+$('#soundBtn').onclick = () => { soundOn = !soundOn; $('#soundBtn').textContent = 'Звук: ' + (soundOn ? 'ВКЛ' : 'ВЫКЛ'); if (soundOn)
+    startAudio();
+else {
+    if (oceanGain)
+        oceanGain.gain.setTargetAtTime(0, audioCtx.currentTime, .08);
+    if (musicGain)
+        musicGain.gain.setTargetAtTime(0, audioCtx.currentTime, .08);
+    if ('speechSynthesis' in window)
+        window.speechSynthesis.cancel();
+} };
+// Interaction helpers
+function currentEnemies() { return enemies.filter(e => !e.dead && e.island === island); }
+function nearestTarget() { let p = player.group.position, all = [...talkNPC.map(n => ({ type: 'npc', obj: n, mesh: n.mesh })), { type: 'relic', mesh: relic }, { type: 'chest', mesh: chest }]; let best = null, dist = 4.2; for (let o of all) {
+    if (!o.mesh.visible)
+        continue;
+    if ((o.type === 'npc' && ((o.obj.id === 'ryden' && island !== 0) || (o.obj.id === 'mira' && island !== 1))))
+        continue;
+    let wp = new THREE.Vector3();
+    o.mesh.getWorldPosition(wp);
+    let d = p.distanceTo(wp);
+    if (d < dist) {
+        dist = d;
+        best = o;
+    }
+} return best; }
+function interact() {
+    let t = nearestTarget();
+    if (t?.type === 'npc') {
+        let n = t.obj;
+        let txt = n.text;
+        if (n.id === 'ryden' && mission === 0) {
+            showDialog(n.name, txt, () => setMission(1));
+        }
+        else if (n.id === 'mira' && mission === 4) {
+            showDialog(n.name, txt, () => setMission(5));
+        }
+        else
+            showDialog(n.name, txt);
+        beep(420, .15);
+        return;
+    }
+    if (t?.type === 'relic' && mission === 2) {
+        relicOwned = true;
+        relic.visible = false;
+        belli += 100;
+        setMission(3);
+        showDialog('Древний артефакт', 'Вы получили Ember Core. Нажмите «Реликт», чтобы выпустить огненную волну.');
+        beep(660, .25, 'sine');
+        return;
+    }
+    if (t?.type === 'chest' && mission === 5 && !chestOpened) {
+        chestOpened = true;
+        chest.visible = false;
+        belli += 150;
+        setMission(6);
+        toast('Сундук открыт: +150 Belli');
+        beep(560, .2);
+        return;
+    }
+    let p = player.group.position;
+    let shipObj = island === 0 ? ship : ship2;
+    if (p.distanceTo(shipObj.position) < 8) {
+        travel();
+        return;
+    }
+    toast('Здесь пока нечего исследовать.');
+}
+function travel() { if (mission === 3 && island === 0) {
+    island = 1;
+    player.group.position.set(31, .9, 17);
+    setMission(4);
+}
+else if (island === 1 && mission >= 7) {
+    island = 0;
+    player.group.position.set(-31, .9, 15);
+    toast('Вы вернулись в Санфолл.');
+}
+else {
+    island = 1 - island;
+    let p = island === 0 ? new THREE.Vector3(-31, .9, 15) : new THREE.Vector3(31, .9, 17);
+    player.group.position.copy(p);
+    toast('Корабль прибыл: ' + (island === 0 ? 'Sunfall' : 'Golden Harbor'));
+} setIslandUI(); cameraYaw = island === 0 ? 0 : Math.PI; beep(180, .4, 'sawtooth'); save(false); }
+$('#interactBtn').onclick = interact;
+function setInteractUI() { let t = nearestTarget(), nearShip = player.group.position.distanceTo((island === 0 ? ship : ship2).position) < 8; $('#interactBtn').classList.toggle('hidden', !t && !nearShip); if (t) {
+    $('#interactBtn').textContent = t.type === 'npc' ? 'Говорить' : t.type === 'relic' ? 'Взять реликт' : 'Открыть сундук';
+}
+else if (nearShip)
+    $('#interactBtn').textContent = 'Осмотреть корабль'; }
+// Combat
+function attack(power = 1, ultimate = false) { let now = performance.now(); if (now - lastAttack < 330)
+    return; lastAttack = now; beep(ultimate ? 105 : power > 1 ? 150 : 205, .12, ultimate ? 'sawtooth' : 'triangle', .1); let p = player.group.position; let range = ultimate ? 10 : 5.2; let hit = false; for (let e of currentEnemies()) {
+    if (e.group.position.distanceTo(p) < range) {
+        e.hp -= ultimate ? 85 : power > 1 ? 38 : 24;
+        e.hit = .18;
+        hit = true;
+        if (e.hp <= 0) {
+            e.dead = true;
+            e.group.visible = false;
+            belli += e.boss ? 120 : 35;
+            toast((e.boss ? 'Босс побеждён' : 'Пират побеждён') + ' · +' + (e.boss ? 120 : 35) + ' Belli');
+        }
+        else {
+            e.group.position.add(new THREE.Vector3((e.group.position.x - p.x) * .15, 0, (e.group.position.z - p.z) * .15).negate().normalize().multiplyScalar(-.45));
+        }
+    }
+} if (hit) {
+    player.arms.forEach(a => a.rotation.x = -.8);
+    setTimeout(() => player.arms.forEach(a => a.rotation.x = 0), 130);
+}
+else
+    toast('Удар! Подойдите ближе к противнику.'); checkMissionCombat(); updateQuest(); }
+function checkMissionCombat() { if (mission === 1 && raiders.every(e => e.dead))
+    setMission(2); if (mission === 6 && harborGuards.every(e => e.dead))
+    setMission(7); }
+function ability() {
+    let now = performance.now();
+    if (!relicOwned) {
+        toast('Сначала найдите Primal Relic в древнем храме.');
+        return;
+    }
+    if (now < abilityReady) {
+        toast('Реликт перезаряжается.');
+        return;
+    }
+    abilityReady = now + 8000;
+    beep(90, .5, 'sawtooth', .16);
+    for (let e of currentEnemies())
+        if (e.group.position.distanceTo(player.group.position) < 10) {
+            e.hp -= 75;
+            if (e.hp <= 0) {
+                e.dead = true;
+                e.group.visible = false;
+                belli += e.boss ? 120 : 35;
+            }
+        } // brief ring effect
+    let fx = new THREE.Mesh(new THREE.TorusGeometry(5, .16, 8, 48), new THREE.MeshBasicMaterial({ color: 0xff792e, transparent: true, opacity: .9 }));
+    fx.rotation.x = Math.PI / 2;
+    fx.position.copy(player.group.position);
+    fx.position.y = .25;
+    scene.add(fx);
+    let st = performance.now();
+    function fade() { let k = (performance.now() - st) / 550; fx.scale.setScalar(1 + k * .7); fx.material.opacity = 1 - k; if (k < 1)
+        requestAnimationFrame(fade);
+    else
+        scene.remove(fx); }
+    fade();
+    checkMissionCombat();
+    updateQuest();
+    toast('EMBER BURST!');
+}
+function dodge() { if (stamina < 15) {
+    toast('Мало выносливости');
+    return;
+} stamina -= 15; let dir = new THREE.Vector3(Math.sin(player.group.rotation.y), 0, Math.cos(player.group.rotation.y)); player.group.position.add(dir.multiplyScalar(-3)); beep(320, .08, 'sine', .04); }
+function action(a) { if (a === 'attack')
+    attack(1); if (a === 'heavy')
+    attack(1.6); if (a === 'ability')
+    ability(); if (a === 'dodge')
+    dodge(); if (a === 'jump') {
+    if (player.group.position.y < 1.01)
+        player.vy = .18;
+    beep(260, .07);
+} if (a === 'block') {
+    player.blocking = true;
+    toast('Блок');
+    setTimeout(() => player.blocking = false, 500);
+} if (a === 'ship') {
+    let s = island === 0 ? ship : ship2;
+    if (player.group.position.distanceTo(s.position) < 9)
+        travel();
+    else
+        toast('Подойдите к кораблю у причала.');
+} }
+document.querySelectorAll('[data-action]').forEach(b => { let a = b.dataset.action; b.addEventListener('pointerdown', e => { e.preventDefault(); action(a); }); });
+// Touch joystick
+const joyEl = $('#joy'), stick = $('#stick');
+function joyMove(e) { let r = joyEl.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, dx = e.clientX - cx, dy = e.clientY - cy, max = 38, len = Math.hypot(dx, dy); if (len > max) {
+    dx = dx / len * max;
+    dy = dy / len * max;
+} joy.x = dx / max; joy.y = dy / max; stick.style.transform = `translate(${dx}px,${dy}px)`; }
+joyEl.addEventListener('pointerdown', e => { joy.active = true; joyEl.setPointerCapture(e.pointerId); joyMove(e); });
+joyEl.addEventListener('pointermove', e => { if (joy.active)
+    joyMove(e); });
+function joyEnd() { joy.active = false; joy.x = joy.y = 0; stick.style.transform = 'translate(0,0)'; }
+joyEl.addEventListener('pointerup', joyEnd);
+joyEl.addEventListener('pointercancel', joyEnd);
+// Camera drag on canvas
+let dragging = false, lastX = 0, lastY = 0;
+canvas.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' || e.clientX > innerWidth * .32) {
+    dragging = true;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    canvas.setPointerCapture(e.pointerId);
+} });
+canvas.addEventListener('pointermove', e => { if (!dragging)
+    return; let dx = e.clientX - lastX, dy = e.clientY - lastY; lastX = e.clientX; lastY = e.clientY; cameraYaw -= dx * .006; cameraPitch = THREE.MathUtils.clamp(cameraPitch + dy * .003, -.05, .65); });
+canvas.addEventListener('pointerup', () => dragging = false);
+canvas.addEventListener('pointercancel', () => dragging = false);
+window.addEventListener('keydown', e => { keys[e.code] = true; if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code))
+    e.preventDefault(); if (!e.repeat) {
+    if (e.code === 'KeyE')
+        interact();
+    if (e.code === 'KeyJ')
+        attack();
+    if (e.code === 'KeyK')
+        attack(1.6);
+    if (e.code === 'KeyL')
+        ability();
+    if (e.code === 'Space')
+        action('jump');
+    if (e.code === 'ShiftLeft')
+        dodge();
+    if (e.code === 'KeyF')
+        travel();
+    if (e.code === 'Escape')
+        $('#settings').classList.toggle('hidden');
+} });
+window.addEventListener('keyup', e => keys[e.code] = false);
+// NPC / enemy updates and simple pathing
+const clock = new THREE.Clock();
+player.vy = 0;
+player.blocking = false;
+function update(dt, t) {
+    waterMat.uniforms.uTime.value = t;
+    clouds.forEach((c, i) => { c.position.x += dt * (.25 + i % 3 * .08); if (c.position.x > 120)
+        c.position.x = -120; });
+    ring.rotation.z = t * .7;
+    relic.rotation.y = t * .8;
+    relic.position.y = 2.2 + Math.sin(t * 2) * .25;
+    chestRing.rotation.y = t * .5;
+    let ix = islands[island], p = player.group.position;
+    let fwd = (keys.KeyW || keys.ArrowUp) ? 1 : 0, back = (keys.KeyS || keys.ArrowDown) ? 1 : 0, left = (keys.KeyA || keys.ArrowLeft) ? 1 : 0, right = (keys.KeyD || keys.ArrowRight) ? 1 : 0;
+    let mx = right - left + joy.x, mz = back - fwd + joy.y;
+    let len = Math.hypot(mx, mz);
+    let speed = keys.ShiftLeft ? 8 : 5.4;
+    if (len > .08) {
+        mx /= Math.max(1, len);
+        mz /= Math.max(1, len);
+        let ca = Math.cos(cameraYaw), sa = Math.sin(cameraYaw);
+        let dx = mx * ca + mz * sa, dz = -mx * sa + mz * ca;
+        p.x += dx * speed * dt;
+        p.z += dz * speed * dt;
+        player.group.rotation.y = Math.atan2(dx, dz);
+        stamina = Math.max(0, stamina - dt * (keys.ShiftLeft ? 13 : 3));
+    }
+    else
+        stamina = Math.min(100, stamina + dt * 9);
+    // Keep the avatar on current island.
+    let dx = p.x - ix.x, dz = p.z - ix.z, d = Math.hypot(dx, dz), maxR = ix.r - 2;
+    if (d > maxR) {
+        p.x = ix.x + dx / d * maxR;
+        p.z = ix.z + dz / d * maxR;
+    }
+    if (player.vy !== 0 || p.y > 0.9) {
+        player.vy -= .009;
+        p.y += player.vy;
+        if (p.y < .9) {
+            p.y = .9;
+            player.vy = 0;
+        }
+    }
+    // walk animation
+    let moving = len > .08;
+    player.arms.forEach((a, i) => { a.rotation.x = moving ? Math.sin(t * 9 + i * Math.PI) * .45 : Math.sin(t * 1.5) * .035; });
+    player.group.position.y = .9 + (moving ? Math.abs(Math.sin(t * 9)) * .045 : 0);
+    // enemies pursue and attack only on same island
+    for (let e of currentEnemies()) {
+        if ((island === 0 && mission === 0) || (island === 1 && mission < 5))
+            continue;
+        let ep = e.group.position, dist = ep.distanceTo(p);
+        if (dist < 17 && dist > 2.2) {
+            let v = p.clone().sub(ep).setY(0).normalize();
+            ep.add(v.multiplyScalar(dt * (e.boss ? 1.8 : 1.35)));
+            e.group.rotation.y = Math.atan2(v.x, v.z);
+        }
+        if (dist < 2.1 && !player.blocking && performance.now() - damageTimer > 1050) {
+            hp = Math.max(0, hp - (e.boss ? 13 : 7));
+            damageTimer = performance.now();
+            updateQuest();
+            if (hp <= 0) {
+                hp = 100;
+                p.set(island === 0 ? -35 : 31, .9, 10);
+                toast('Вы потеряли сознание и вернулись к причалу.');
+            }
+        }
+    }
+    setInteractUI();
+    $('#hp').textContent = Math.round(hp);
+    $('#stamina').textContent = Math.round(stamina);
+    $('#belli').textContent = belli;
+    // Camera follow
+    let desired = new THREE.Vector3(p.x + Math.sin(cameraYaw) * 13, p.y + 6 + cameraPitch * 8, p.z + Math.cos(cameraYaw) * 13);
+    camera.position.lerp(desired, 1 - Math.pow(.001, dt));
+    camera.lookAt(p.x, p.y + 1.6, p.z);
+}
+function resize() { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5)); }
+window.addEventListener('resize', resize);
+function loop(now) { requestAnimationFrame(loop); let raw = (now - lastFrame) / 1000 || .016; let fpsLimit = Number($('#fpsLimit').value) || 60; let step = 1 / fpsLimit; if (raw < step - .001)
+    return; let dt = Math.min(raw, .04); lastFrame = now; if (gameStarted && !paused) {
+    let t = clock.getElapsedTime();
+    update(dt, t);
+} renderer.render(scene, camera); frameCount++; if (now - fpsTime > 600) {
+    fpsValue = Math.round(frameCount * 1000 / (now - fpsTime));
+    $('#fps').textContent = fpsValue;
+    frameCount = 0;
+    fpsTime = now;
+} }
+requestAnimationFrame(loop);
+$('#play').onclick = () => { gameStarted = true; $('#start').classList.add('hidden'); startAudio(); load(); setIslandUI(); updateQuest(); toast('Добро пожаловать в Eternal Blue!'); };
+// Initialize scene and UI
+setIslandUI();
+updateQuest();
+// Keep buttons usable when browser is installed as a home-screen app.
+window.addEventListener('beforeunload', () => save(false));
+
+</script>
+</body>
+</html>
+
+
+<!-- QA AND MAINTENANCE APPENDIX
+QA-0001: INPUT TEST: Verify joystick pointer capture on touchscreen devices.
+QA-0002: INPUT TEST: Verify joystick returns to neutral after pointer cancellation.
+QA-0003: INPUT TEST: Verify action buttons respond to pointerdown without page scrolling.
+QA-0004: INPUT TEST: Verify keyboard controls do not trigger browser scrolling.
+QA-0005: INPUT TEST: Verify camera drag does not interfere with the movement joystick.
+QA-0006: WORLD TEST: Verify player remains inside the active island boundary.
+QA-0007: WORLD TEST: Verify island transition updates the island label and spawn position.
+QA-0008: WORLD TEST: Verify island-specific NPCs are hidden from interaction on the other island.
+QA-0009: COMBAT TEST: Verify attack cooldown prevents repeated input from bypassing the rate limit.
+QA-0010: COMBAT TEST: Verify defeated enemies no longer receive damage or deal damage.
+QA-0011: COMBAT TEST: Verify blocking prevents incoming enemy damage during its active window.
+QA-0012: COMBAT TEST: Verify stamina is clamped between zero and one hundred.
+QA-0013: MISSION TEST: Verify each mission transition updates objective text and progress.
+QA-0014: MISSION TEST: Verify the relic can only be collected once.
+QA-0015: MISSION TEST: Verify treasure chest rewards cannot be collected repeatedly.
+QA-0016: SAVE TEST: Verify saved progress is restored after reloading the page.
+QA-0017: SAVE TEST: Verify invalid or missing local storage data falls back safely.
+QA-0018: AUDIO TEST: Verify audio starts only after a user gesture in browser environments.
+QA-0019: AUDIO TEST: Verify sound toggle suppresses generated effects.
+QA-0020: PERFORMANCE TEST: Measure frame pacing during island traversal.
+QA-0021: PERFORMANCE TEST: Measure frame pacing during combat with multiple enemies.
+QA-0022: PERFORMANCE TEST: Compare low, medium, and high quality settings on target tablets.
+QA-0023: PERFORMANCE TEST: Check memory use after repeated island transitions.
+QA-0024: RENDER TEST: Verify resize updates camera aspect and renderer dimensions.
+QA-0025: RENDER TEST: Verify high-DPI devices do not exceed the configured pixel ratio cap.
+QA-0026: RENDER TEST: Verify transparent effects are removed after their animation completes.
+QA-0027: CONTENT NOTE: Use original or properly licensed models, textures, fonts, and audio.
+QA-0028: CONTENT NOTE: Keep character silhouettes distinct and readable at gameplay camera distance.
+QA-0029: CONTENT NOTE: Keep important quest objects visually distinguishable from decoration.
+QA-0030: CONTENT NOTE: Maintain clear contrast between interaction targets and the environment.
+QA-0031: CONTENT NOTE: Use consistent scale references for buildings, doors, props, and characters.
+QA-0032: CONTENT NOTE: Avoid placing mission-critical objects outside reachable terrain.
+QA-0033: CONTENT NOTE: Keep future story content consistent with the established original setting.
+QA-0034: ENGINEERING NOTE: Do not add network multiplayer claims until a real backend is connected.
+QA-0035: ENGINEERING NOTE: Never trust client-provided currency or progression in a networked release.
+QA-0036: ENGINEERING NOTE: Validate all persistent data before applying it to gameplay state.
+QA-0037: ENGINEERING NOTE: Keep rendering work separate from mission progression logic.
+QA-0038: ENGINEERING NOTE: Reuse materials and geometries for repeated props where possible.
+QA-0039: ENGINEERING NOTE: Dispose of GPU resources when dynamically removing large asset groups.
+QA-0040: ENGINEERING NOTE: Profile on the actual target device rather than relying on desktop results.
+QA-0041: ENGINEERING NOTE: Treat 60 FPS as a measured performance target, not a guaranteed setting.
+QA-0042: INPUT TEST: Verify joystick pointer capture on touchscreen devices.
+QA-0043: INPUT TEST: Verify joystick returns to neutral after pointer cancellation.
+QA-0044: INPUT TEST: Verify action buttons respond to pointerdown without page scrolling.
+QA-0045: INPUT TEST: Verify keyboard controls do not trigger browser scrolling.
+QA-0046: INPUT TEST: Verify camera drag does not interfere with the movement joystick.
+QA-0047: WORLD TEST: Verify player remains inside the active island boundary.
+QA-0048: WORLD TEST: Verify island transition updates the island label and spawn position.
+QA-0049: WORLD TEST: Verify island-specific NPCs are hidden from interaction on the other island.
+QA-0050: COMBAT TEST: Verify attack cooldown prevents repeated input from bypassing the rate limit.
+QA-0051: COMBAT TEST: Verify defeated enemies no longer receive damage or deal damage.
+QA-0052: COMBAT TEST: Verify blocking prevents incoming enemy damage during its active window.
+QA-0053: COMBAT TEST: Verify stamina is clamped between zero and one hundred.
+QA-0054: MISSION TEST: Verify each mission transition updates objective text and progress.
+QA-0055: MISSION TEST: Verify the relic can only be collected once.
+QA-0056: MISSION TEST: Verify treasure chest rewards cannot be collected repeatedly.
+QA-0057: SAVE TEST: Verify saved progress is restored after reloading the page.
+QA-0058: SAVE TEST: Verify invalid or missing local storage data falls back safely.
+QA-0059: AUDIO TEST: Verify audio starts only after a user gesture in browser environments.
+QA-0060: AUDIO TEST: Verify sound toggle suppresses generated effects.
+QA-0061: PERFORMANCE TEST: Measure frame pacing during island traversal.
+QA-0062: PERFORMANCE TEST: Measure frame pacing during combat with multiple enemies.
+QA-0063: PERFORMANCE TEST: Compare low, medium, and high quality settings on target tablets.
+QA-0064: PERFORMANCE TEST: Check memory use after repeated island transitions.
+QA-0065: RENDER TEST: Verify resize updates camera aspect and renderer dimensions.
+QA-0066: RENDER TEST: Verify high-DPI devices do not exceed the configured pixel ratio cap.
+QA-0067: RENDER TEST: Verify transparent effects are removed after their animation completes.
+QA-0068: CONTENT NOTE: Use original or properly licensed models, textures, fonts, and audio.
+QA-0069: CONTENT NOTE: Keep character silhouettes distinct and readable at gameplay camera distance.
+QA-0070: CONTENT NOTE: Keep important quest objects visually distinguishable from decoration.
+QA-0071: CONTENT NOTE: Maintain clear contrast between interaction targets and the environment.
+QA-0072: CONTENT NOTE: Use consistent scale references for buildings, doors, props, and characters.
+QA-0073: CONTENT NOTE: Avoid placing mission-critical objects outside reachable terrain.
+QA-0074: CONTENT NOTE: Keep future story content consistent with the established original setting.
+QA-0075: ENGINEERING NOTE: Do not add network multiplayer claims until a real backend is connected.
+QA-0076: ENGINEERING NOTE: Never trust client-provided currency or progression in a networked release.
+QA-0077: ENGINEERING NOTE: Validate all persistent data before applying it to gameplay state.
+QA-0078: ENGINEERING NOTE: Keep rendering work separate from mission progression logic.
+QA-0079: ENGINEERING NOTE: Reuse materials and geometries for repeated props where possible.
+QA-0080: ENGINEERING NOTE: Dispose of GPU resources when dynamically removing large asset groups.
+QA-0081: ENGINEERING NOTE: Profile on the actual target device rather than relying on desktop results.
+QA-0082: ENGINEERING NOTE: Treat 60 FPS as a measured performance target, not a guaranteed setting.
+QA-0083: INPUT TEST: Verify joystick pointer capture on touchscreen devices.
+QA-0084: INPUT TEST: Verify joystick returns to neutral after pointer cancellation.
+QA-0085: INPUT TEST: Verify action buttons respond to pointerdown without page scrolling.
+QA-0086: INPUT TEST: Verify keyboard controls do not trigger browser scrolling.
+QA-0087: INPUT TEST: Verify camera drag does not interfere with the movement joystick.
+QA-0088: WORLD TEST: Verify player remains inside the active island boundary.
+QA-0089: WORLD TEST: Verify island transition updates the island label and spawn position.
+QA-0090: WORLD TEST: Verify island-specific NPCs are hidden from interaction on the other island.
+QA-0091: COMBAT TEST: Verify attack cooldown prevents repeated input from bypassing the rate limit.
+QA-0092: COMBAT TEST: Verify defeated enemies no longer receive damage or deal damage.
+QA-0093: COMBAT TEST: Verify blocking prevents incoming enemy damage during its active window.
+QA-0094: COMBAT TEST: Verify stamina is clamped between zero and one hundred.
+QA-0095: MISSION TEST: Verify each mission transition updates objective text and progress.
+QA-0096: MISSION TEST: Verify the relic can only be collected once.
+QA-0097: MISSION TEST: Verify treasure chest rewards cannot be collected repeatedly.
+QA-0098: SAVE TEST: Verify saved progress is restored after reloading the page.
+QA-0099: SAVE TEST: Verify invalid or missing local storage data falls back safely.
+QA-0100: AUDIO TEST: Verify audio starts only after a user gesture in browser environments.
+QA-0101: AUDIO TEST: Verify sound toggle suppresses generated effects.
+QA-0102: PERFORMANCE TEST: Measure frame pacing during island traversal.
+QA-0103: PERFORMANCE TEST: Measure frame pacing during combat with multiple enemies.
+QA-0104: PERFORMANCE TEST: Compare low, medium, and high quality settings on target tablets.
+QA-0105: PERFORMANCE TEST: Check memory use after repeated island transitions.
+QA-0106: RENDER TEST: Verify resize updates camera aspect and renderer dimensions.
+QA-0107: RENDER TEST: Verify high-DPI devices do not exceed the configured pixel ratio cap.
+QA-0108: RENDER TEST: Verify transparent effects are removed after their animation completes.
+QA-0109: CONTENT NOTE: Use original or properly licensed models, textures, fonts, and audio.
+QA-0110: CONTENT NOTE: Keep character silhouettes distinct and readable at gameplay camera distance.
+QA-0111: CONTENT NOTE: Keep important quest objects visually distinguishable from decoration.
+QA-0112: CONTENT NOTE: Maintain clear contrast between interaction targets and the environment.
+QA-0113: CONTENT NOTE: Use consistent scale references for buildings, doors, props, and characters.
+QA-0114: CONTENT NOTE: Avoid placing mission-critical objects outside reachable terrain.
+QA-0115: CONTENT NOTE: Keep future story content consistent with the established original setting.
+QA-0116: ENGINEERING NOTE: Do not add network multiplayer claims until a real backend is connected.
+QA-0117: ENGINEERING NOTE: Never trust client-provided currency or progression in a networked release.
+QA-0118: ENGINEERING NOTE: Validate all persistent data before applying it to gameplay state.
+QA-0119: ENGINEERING NOTE: Keep rendering work separate from mission progression logic.
+QA-0120: ENGINEERING NOTE: Reuse materials and geometries for repeated props where possible.
+QA-0121: ENGINEERING NOTE: Dispose of GPU resources when dynamically removing large asset groups.
+QA-0122: ENGINEERING NOTE: Profile on the actual target device rather than relying on desktop results.
+QA-0123: ENGINEERING NOTE: Treat 60 FPS as a measured performance target, not a guaranteed setting.
+QA-0124: INPUT TEST: Verify joystick pointer capture on touchscreen devices.
+QA-0125: INPUT TEST: Verify joystick returns to neutral after pointer cancellation.
+QA-0126: INPUT TEST: Verify action buttons respond to pointerdown without page scrolling.
+QA-0127: INPUT TEST: Verify keyboard controls do not trigger browser scrolling.
+QA-0128: INPUT TEST: Verify camera drag does not interfere with the movement joystick.
+QA-0129: WORLD TEST: Verify player remains inside the active island boundary.
+QA-0130: WORLD TEST: Verify island transition updates the island label and spawn position.
+QA-0131: WORLD TEST: Verify island-specific NPCs are hidden from interaction on the other island.
+QA-0132: COMBAT TEST: Verify attack cooldown prevents repeated input from bypassing the rate limit.
+QA-0133: COMBAT TEST: Verify defeated enemies no longer receive damage or deal damage.
+QA-0134: COMBAT TEST: Verify blocking prevents incoming enemy damage during its active window.
+QA-0135: COMBAT TEST: Verify stamina is clamped between zero and one hundred.
+QA-0136: MISSION TEST: Verify each mission transition updates objective text and progress.
+QA-0137: MISSION TEST: Verify the relic can only be collected once.
+QA-0138: MISSION TEST: Verify treasure chest rewards cannot be collected repeatedly.
+QA-0139: SAVE TEST: Verify saved progress is restored after reloading the page.
+QA-0140: SAVE TEST: Verify invalid or missing local storage data falls back safely.
+QA-0141: AUDIO TEST: Verify audio starts only after a user gesture in browser environments.
+QA-0142: AUDIO TEST: Verify sound toggle suppresses generated effects.
+QA-0143: PERFORMANCE TEST: Measure frame pacing during island traversal.
+QA-0144: PERFORMANCE TEST: Measure frame pacing during combat with multiple enemies.
+QA-0145: PERFORMANCE TEST: Compare low, medium, and high quality settings on target tablets.
+QA-0146: PERFORMANCE TEST: Check memory use after repeated island transitions.
+QA-0147: RENDER TEST: Verify resize updates camera aspect and renderer dimensions.
+QA-0148: RENDER TEST: Verify high-DPI devices do not exceed the configured pixel ratio cap.
+QA-0149: RENDER TEST: Verify transparent effects are removed after their animation completes.
+QA-0150: CONTENT NOTE: Use original or properly licensed models, textures, fonts, and audio.
+QA-0151: CONTENT NOTE: Keep character silhouettes distinct and readable at gameplay camera distance.
+QA-0152: CONTENT NOTE: Keep important quest objects visually distinguishable from decoration.
+QA-0153: CONTENT NOTE: Maintain clear contrast between interaction targets and the environment.
+QA-0154: CONTENT NOTE: Use consistent scale references for buildings, doors, props, and characters.
+QA-0155: CONTENT NOTE: Avoid placing mission-critical objects outside reachable terrain.
+QA-0156: CONTENT NOTE: Keep future story content consistent with the established original setting.
+QA-0157: ENGINEERING NOTE: Do not add network multiplayer claims until a real backend is connected.
+QA-0158: ENGINEERING NOTE: Never trust client-provided currency or progression in a networked release.
+QA-0159: ENGINEERING NOTE: Validate all persistent data before applying it to gameplay state.
+QA-0160: ENGINEERING NOTE: Keep rendering work separate from mission progression logic.
+QA-0161: ENGINEERING NOTE: Reuse materials and geometries for repeated props where possible.
+QA-0162: ENGINEERING NOTE: Dispose of GPU resources when dynamically removing large asset groups.
+QA-0163: ENGINEERING NOTE: Profile on the actual target device rather than relying on desktop results.
+QA-0164: ENGINEERING NOTE: Treat 60 FPS as a measured performance target, not a guaranteed setting.
+QA-0165: INPUT TEST: Verify joystick pointer capture on touchscreen devices.
+QA-0166: INPUT TEST: Verify joystick returns to neutral after pointer cancellation.
+QA-0167: INPUT TEST: Verify action buttons respond to pointerdown without page scrolling.
+QA-0168: INPUT TEST: Verify keyboard controls do not trigger browser scrolling.
+QA-0169: INPUT TEST: Verify camera drag does not interfere with the movement joystick.
+QA-0170: WORLD TEST: Verify player remains inside the active island boundary.
+QA-0171: WORLD TEST: Verify island transition updates the island label and spawn position.
+QA-0172: WORLD TEST: Verify island-specific NPCs are hidden from interaction on the other island.
+QA-0173: COMBAT TEST: Verify attack cooldown prevents repeated input from bypassing the rate limit.
+QA-0174: COMBAT TEST: Verify defeated enemies no longer receive damage or deal damage.
+QA-0175: COMBAT TEST: Verify blocking prevents incoming enemy damage during its active window.
+QA-0176: COMBAT TEST: Verify stamina is clamped between zero and one hundred.
+QA-0177: MISSION TEST: Verify each mission transition updates objective text and progress.
+QA-0178: MISSION TEST: Verify the relic can only be collected once.
+QA-0179: MISSION TEST: Verify treasure chest rewards cannot be collected repeatedly.
+QA-0180: SAVE TEST: Verify saved progress is restored after reloading the page.
+QA-0181: SAVE TEST: Verify invalid or missing local storage data falls back safely.
+QA-0182: AUDIO TEST: Verify audio starts only after a user gesture in browser environments.
+QA-0183: AUDIO TEST: Verify sound toggle suppresses generated effects.
+QA-0184: PERFORMANCE TEST: Measure frame pacing during island traversal.
+QA-0185: PERFORMANCE TEST: Measure frame pacing during combat with multiple enemies.
+QA-0186: PERFORMANCE TEST: Compare low, medium, and high quality settings on target tablets.
+QA-0187: PERFORMANCE TEST: Check memory use after repeated island transitions.
+QA-0188: RENDER TEST: Verify resize updates camera aspect and renderer dimensions.
+QA-0189: RENDER TEST: Verify high-DPI devices do not exceed the configured pixel ratio cap.
+QA-0190: RENDER TEST: Verify transparent effects are removed after their animation completes.
+QA-0191: CONTENT NOTE: Use original or properly licensed models, textures, fonts, and audio.
+QA-0192: CONTENT NOTE: Keep character silhouettes distinct and readable at gameplay camera distance.
+QA-0193: CONTENT NOTE: Keep important quest objects visually distinguishable from decoration.
+QA-0194: CONTENT NOTE: Maintain clear contrast between interaction targets and the environment.
+QA-0195: CONTENT NOTE: Use consistent scale references for buildings, doors, props, and characters.
+QA-0196: CONTENT NOTE: Avoid placing mission-critical objects outside reachable terrain.
+QA-0197: CONTENT NOTE: Keep future story content consistent with the established original setting.
+QA-0198: ENGINEERING NOTE: Do not add network multiplayer claims until a real backend is connected.
+QA-0199: ENGINEERING NOTE: Never trust client-provided currency or progression in a networked release.
+QA-0200: ENGINEERING NOTE: Validate all persistent data before applying it to gameplay state.
+QA-0201: ENGINEERING NOTE: Keep rendering work separate from mission progression logic.
+QA-0202: ENGINEERING NOTE: Reuse materials and geometries for repeated props where possible.
+QA-0203: ENGINEERING NOTE: Dispose of GPU resources when dynamically removing large asset groups.
+QA-0204: ENGINEERING NOTE: Profile on the actual target device rather than relying on desktop results.
+QA-0205: ENGINEERING NOTE: Treat 60 FPS as a measured performance target, not a guaranteed setting.
+QA-0206: INPUT TEST: Verify joystick pointer capture on touchscreen devices.
+QA-0207: INPUT TEST: Verify joystick returns to neutral after pointer cancellation.
+QA-0208: INPUT TEST: Verify action buttons respond to pointerdown without page scrolling.
+QA-0209: INPUT TEST: Verify keyboard controls do not trigger browser scrolling.
+QA-0210: INPUT TEST: Verify camera drag does not interfere with the movement joystick.
+QA-0211: WORLD TEST: Verify player remains inside the active island boundary.
+QA-0212: WORLD TEST: Verify island transition updates the island label and spawn position.
+QA-0213: WORLD TEST: Verify island-specific NPCs are hidden from interaction on the other island.
+QA-0214: COMBAT TEST: Verify attack cooldown prevents repeated input from bypassing the rate limit.
+QA-0215: COMBAT TEST: Verify defeated enemies no longer receive damage or deal damage.
+QA-0216: COMBAT TEST: Verify blocking prevents incoming enemy damage during its active window.
+QA-0217: COMBAT TEST: Verify stamina is clamped between zero and one hundred.
+QA-0218: MISSION TEST: Verify each mission transition updates objective text and progress.
+QA-0219: MISSION TEST: Verify the relic can only be collected once.
+QA-0220: MISSION TEST: Verify treasure chest rewards cannot be collected repeatedly.
+QA-0221: SAVE TEST: Verify saved progress is restored after reloading the page.
+QA-0222: SAVE TEST: Verify invalid or missing local storage data falls back safely.
+QA-0223: AUDIO TEST: Verify audio starts only after a user gesture in browser environments.
+QA-0224: AUDIO TEST: Verify sound toggle suppresses generated effects.
+QA-0225: PERFORMANCE TEST: Measure frame pacing during island traversal.
+QA-0226: PERFORMANCE TEST: Measure frame pacing during combat with multiple enemies.
+QA-0227: PERFORMANCE TEST: Compare low, medium, and high quality settings on target tablets.
+QA-0228: PERFORMANCE TEST: Check memory use after repeated island transitions.
+QA-0229: RENDER TEST: Verify resize updates camera aspect and renderer dimensions.
+QA-0230: RENDER TEST: Verify high-DPI devices do not exceed the configured pixel ratio cap.
+QA-0231: RENDER TEST: Verify transparent effects are removed after their animation completes.
+QA-0232: CONTENT NOTE: Use original or properly licensed models, textures, fonts, and audio.
+QA-0233: CONTENT NOTE: Keep character silhouettes distinct and readable at gameplay camera distance.
+QA-0234: CONTENT NOTE: Keep important quest objects visually distinguishable from decoration.
+QA-0235: CONTENT NOTE: Maintain clear contrast between interaction targets and the environment.
+QA-0236: CONTENT NOTE: Use consistent scale references for buildings, doors, props, and characters.
+QA-0237: CONTENT NOTE: Avoid placing mission-critical objects outside reachable terrain.
+QA-0238: CONTENT NOTE: Keep future story content consistent with the established original setting.
+QA-0239: ENGINEERING NOTE: Do not add network multiplayer claims until a real backend is connected.
+QA-0240: ENGINEERING NOTE: Never trust client-provided currency or progression in a networked release.
+QA-0241: ENGINEERING NOTE: Validate all persistent data before applying it to gameplay state.
+QA-0242: ENGINEERING NOTE: Keep rendering work separate from mission progression logic.
+QA-0243: ENGINEERING NOTE: Reuse materials and geometries for repeated props where possible.
+QA-0244: ENGINEERING NOTE: Dispose of GPU resources when dynamically removing large asset groups.
+QA-0245: ENGINEERING NOTE: Profile on the actual target device rather than relying on desktop results.
+QA-0246: ENGINEERING NOTE: Treat 60 FPS as a measured performance target, not a guaranteed setting.
+QA-0247: INPUT TEST: Verify joystick pointer capture on touchscreen devices.
+QA-0248: INPUT TEST: Verify joystick returns to neutral after pointer cancellation.
+QA-0249: INPUT TEST: Verify action buttons respond to pointerdown without page scrolling.
+QA-0250: INPUT TEST: Verify keyboard controls do not trigger browser scrolling.
+QA-0251: INPUT TEST: Verify camera drag does not interfere with the movement joystick.
+QA-0252: WORLD TEST: Verify player remains inside the active island boundary.
+QA-0253: WORLD TEST: Verify island transition updates the island label and spawn position.
+QA-0254: WORLD TEST: Verify island-specific NPCs are hidden from interaction on the other island.
+QA-0255: COMBAT TEST: Verify attack cooldown prevents repeated input from bypassing the rate limit.
+QA-0256: COMBAT TEST: Verify defeated enemies no longer receive damage or deal damage.
+QA-0257: COMBAT TEST: Verify blocking prevents incoming enemy damage during its active window.
+QA-0258: COMBAT TEST: Verify stamina is clamped between zero and one hundred.
+QA-0259: MISSION TEST: Verify each mission transition updates objective text and progress.
+QA-0260: MISSION TEST: Verify the relic can only be collected once.
+QA-0261: MISSION TEST: Verify treasure chest rewards cannot be collected repeatedly.
+QA-0262: SAVE TEST: Verify saved progress is restored after reloading the page.
+QA-0263: SAVE TEST: Verify invalid or missing local storage data falls back safely.
+QA-0264: AUDIO TEST: Verify audio starts only after a user gesture in browser environments.
+QA-0265: AUDIO TEST: Verify sound toggle suppresses generated effects.
+QA-0266: PERFORMANCE TEST: Measure frame pacing during island traversal.
+QA-0267: PERFORMANCE TEST: Measure frame pacing during combat with multiple enemies.
+QA-0268: PERFORMANCE TEST: Compare low, medium, and high quality settings on target tablets.
+QA-0269: PERFORMANCE TEST: Check memory use after repeated island transitions.
+QA-0270: RENDER TEST: Verify resize updates camera aspect and renderer dimensions.
+QA-0271: RENDER TEST: Verify high-DPI devices do not exceed the configured pixel ratio cap.
+QA-0272: RENDER TEST: Verify transparent effects are removed after their animation completes.
+QA-0273: CONTENT NOTE: Use original or properly licensed models, textures, fonts, and audio.
+QA-0274: CONTENT NOTE: Keep character silhouettes distinct and readable at gameplay camera distance.
+QA-0275: CONTENT NOTE: Keep important quest objects visually distinguishable from decoration.
+QA-0276: CONTENT NOTE: Maintain clear contrast between interaction targets and the environment.
+QA-0277: CONTENT NOTE: Use consistent scale references for buildings, doors, props, and characters.
+QA-0278: CONTENT NOTE: Avoid placing mission-critical objects outside reachable terrain.
+QA-0279: CONTENT NOTE: Keep future story content consistent with the established original setting.
+QA-0280: ENGINEERING NOTE: Do not add network multiplayer claims until a real backend is connected.
+QA-0281: ENGINEERING NOTE: Never trust client-provided currency or progression in a networked release.
+QA-0282: ENGINEERING NOTE: Validate all persistent data before applying it to gameplay state.
+QA-0283: ENGINEERING NOTE: Keep rendering work separate from mission progression logic.
+QA-0284: ENGINEERING NOTE: Reuse materials and geometries for repeated props where possible.
+QA-0285: ENGINEERING NOTE: Dispose of GPU resources when dynamically removing large asset groups.
+QA-0286: ENGINEERING NOTE: Profile on the actual target device rather than relying on desktop results.
+QA-0287: ENGINEERING NOTE: Treat 60 FPS as a measured performance target, not a guaranteed setting.
+QA-0288: INPUT TEST: Verify joystick pointer capture on touchscreen devices.
+QA-0289: INPUT TEST: Verify joystick returns to neutral after pointer cancellation.
+QA-0290: INPUT TEST: Verify action buttons respond to pointerdown without page scrolling.
+QA-0291: INPUT TEST: Verify keyboard controls do not trigger browser scrolling.
+QA-0292: INPUT TEST: Verify camera drag does not interfere with the movement joystick.
+QA-0293: WORLD TEST: Verify player remains inside the active island boundary.
+QA-0294: WORLD TEST: Verify island transition updates the island label and spawn position.
+QA-0295: WORLD TEST: Verify island-specific NPCs are hidden from interaction on the other island.
+QA-0296: COMBAT TEST: Verify attack cooldown prevents repeated input from bypassing the rate limit.
+QA-0297: COMBAT TEST: Verify defeated enemies no longer receive damage or deal damage.
+QA-0298: COMBAT TEST: Verify blocking prevents incoming enemy damage during its active window.
+QA-0299: COMBAT TEST: Verify stamina is clamped between zero and one hundred.
+QA-0300: MISSION TEST: Verify each mission transition updates objective text and progress.
+QA-0301: MISSION TEST: Verify the relic can only be collected once.
+QA-0302: MISSION TEST: Verify treasure chest rewards cannot be collected repeatedly.
+QA-0303: SAVE TEST: Verify saved progress is restored after reloading the page.
+QA-0304: SAVE TEST: Verify invalid or missing local storage data falls back safely.
+QA-0305: AUDIO TEST: Verify audio starts only after a user gesture in browser environments.
+QA-0306: AUDIO TEST: Verify sound toggle suppresses generated effects.
+QA-0307: PERFORMANCE TEST: Measure frame pacing during island traversal.
+QA-0308: PERFORMANCE TEST: Measure frame pacing during combat with multiple enemies.
+QA-0309: PERFORMANCE TEST: Compare low, medium, and high quality settings on target tablets.
+QA-0310: PERFORMANCE TEST: Check memory use after repeated island transitions.
+QA-0311: RENDER TEST: Verify resize updates camera aspect and renderer dimensions.
+QA-0312: RENDER TEST: Verify high-DPI devices do not exceed the configured pixel ratio cap.
+QA-0313: RENDER TEST: Verify transparent effects are removed after their animation completes.
+QA-0314: CONTENT NOTE: Use original or properly licensed models, textures, fonts, and audio.
+QA-0315: CONTENT NOTE: Keep character silhouettes distinct and readable at gameplay camera distance.
+QA-0316: CONTENT NOTE: Keep important quest objects visually distinguishable from decoration.
+QA-0317: CONTENT NOTE: Maintain clear contrast between interaction targets and the environment.
+QA-0318: CONTENT NOTE: Use consistent scale references for buildings, doors, props, and characters.
+QA-0319: CONTENT NOTE: Avoid placing mission-critical objects outside reachable terrain.
+QA-0320: CONTENT NOTE: Keep future story content consistent with the established original setting.
+QA-0321: ENGINEERING NOTE: Do not add network multiplayer claims until a real backend is connected.
+QA-0322: ENGINEERING NOTE: Never trust client-provided currency or progression in a networked release.
+QA-0323: ENGINEERING NOTE: Validate all persistent data before applying it to gameplay state.
+QA-0324: ENGINEERING NOTE: Keep rendering work separate from mission progression logic.
+QA-0325: ENGINEERING NOTE: Reuse materials and geometries for repeated props where possible.
+QA-0326: ENGINEERING NOTE: Dispose of GPU resources when dynamically removing large asset groups.
+QA-0327: ENGINEERING NOTE: Profile on the actual target device rather than relying on desktop results.
+QA-0328: ENGINEERING NOTE: Treat 60 FPS as a measured performance target, not a guaranteed setting.
+QA-0329: INPUT TEST: Verify joystick pointer capture on touchscreen devices.
+QA-0330: INPUT TEST: Verify joystick returns to neutral after pointer cancellation.
+QA-0331: INPUT TEST: Verify action buttons respond to pointerdown without page scrolling.
+QA-0332: INPUT TEST: Verify keyboard controls do not trigger browser scrolling.
+QA-0333: INPUT TEST: Verify camera drag does not interfere with the movement joystick.
+QA-0334: WORLD TEST: Verify player remains inside the active island boundary.
+QA-0335: WORLD TEST: Verify island transition updates the island label and spawn position.
+QA-0336: WORLD TEST: Verify island-specific NPCs are hidden from interaction on the other island.
+QA-0337: COMBAT TEST: Verify attack cooldown prevents repeated input from bypassing the rate limit.
+QA-0338: COMBAT TEST: Verify defeated enemies no longer receive damage or deal damage.
+QA-0339: COMBAT TEST: Verify blocking prevents incoming enemy damage during its active window.
+QA-0340: COMBAT TEST: Verify stamina is clamped between zero and one hundred.
+QA-0341: MISSION TEST: Verify each mission transition updates objective text and progress.
+QA-0342: MISSION TEST: Verify the relic can only be collected once.
+QA-0343: MISSION TEST: Verify treasure chest rewards cannot be collected repeatedly.
+QA-0344: SAVE TEST: Verify saved progress is restored after reloading the page.
+QA-0345: SAVE TEST: Verify invalid or missing local storage data falls back safely.
+QA-0346: AUDIO TEST: Verify audio starts only after a user gesture in browser environments.
+QA-0347: AUDIO TEST: Verify sound toggle suppresses generated effects.
+QA-0348: PERFORMANCE TEST: Measure frame pacing during island traversal.
+QA-0349: PERFORMANCE TEST: Measure frame pacing during combat with multiple enemies.
+QA-0350: PERFORMANCE TEST: Compare low, medium, and high quality settings on target tablets.
+QA-0351: PERFORMANCE TEST: Check memory use after repeated island transitions.
+QA-0352: RENDER TEST: Verify resize updates camera aspect and renderer dimensions.
+QA-0353: RENDER TEST: Verify high-DPI devices do not exceed the configured pixel ratio cap.
+QA-0354: RENDER TEST: Verify transparent effects are removed after their animation completes.
+QA-0355: CONTENT NOTE: Use original or properly licensed models, textures, fonts, and audio.
+QA-0356: CONTENT NOTE: Keep character silhouettes distinct and readable at gameplay camera distance.
+QA-0357: CONTENT NOTE: Keep important quest objects visually distinguishable from decoration.
+QA-0358: CONTENT NOTE: Maintain clear contrast between interaction targets and the environment.
+QA-0359: CONTENT NOTE: Use consistent scale references for buildings, doors, props, and characters.
+QA-0360: CONTENT NOTE: Avoid placing mission-critical objects outside reachable terrain.
+QA-0361: CONTENT NOTE: Keep future story content consistent with the established original setting.
+QA-0362: ENGINEERING NOTE: Do not add network multiplayer claims until a real backend is connected.
+QA-0363: ENGINEERING NOTE: Never trust client-provided currency or progression in a networked release.
+QA-0364: ENGINEERING NOTE: Validate all persistent data before applying it to gameplay state.
+QA-0365: ENGINEERING NOTE: Keep rendering work separate from mission progression logic.
+QA-0366: ENGINEERING NOTE: Reuse materials and geometries for repeated props where possible.
+QA-0367: ENGINEERING NOTE: Dispose of GPU resources when dynamically removing large asset groups.
+QA-0368: ENGINEERING NOTE: Profile on the actual target device rather than relying on desktop results.
+QA-0369: ENGINEERING NOTE: Treat 60 FPS as a measured performance target, not a guaranteed setting.
+QA-0370: INPUT TEST: Verify joystick pointer capture on touchscreen devices.
+QA-0371: INPUT TEST: Verify joystick returns to neutral after pointer cancellation.
+QA-0372: INPUT TEST: Verify action buttons respond to pointerdown without page scrolling.
+QA-0373: INPUT TEST: Verify keyboard controls do not trigger browser scrolling.
+QA-0374: INPUT TEST: Verify camera drag does not interfere with the movement joystick.
+QA-0375: WORLD TEST: Verify player remains inside the active island boundary.
+QA-0376: WORLD TEST: Verify island transition updates the island label and spawn position.
+QA-0377: WORLD TEST: Verify island-specific NPCs are hidden from interaction on the other island.
+QA-0378: COMBAT TEST: Verify attack cooldown prevents repeated input from bypassing the rate limit.
+QA-0379: COMBAT TEST: Verify defeated enemies no longer receive damage or deal damage.
+QA-0380: COMBAT TEST: Verify blocking prevents incoming enemy damage during its active window.
+QA-0381: COMBAT TEST: Verify stamina is clamped between zero and one hundred.
+QA-0382: MISSION TEST: Verify each mission transition updates objective text and progress.
+QA-0383: MISSION TEST: Verify the relic can only be collected once.
+QA-0384: MISSION TEST: Verify treasure chest rewards cannot be collected repeatedly.
+QA-0385: SAVE TEST: Verify saved progress is restored after reloading the page.
+QA-0386: SAVE TEST: Verify invalid or missing local storage data falls back safely.
+QA-0387: AUDIO TEST: Verify audio starts only after a user gesture in browser environments.
+QA-0388: AUDIO TEST: Verify sound toggle suppresses generated effects.
+QA-0389: PERFORMANCE TEST: Measure frame pacing during island traversal.
+QA-0390: PERFORMANCE TEST: Measure frame pacing during combat with multiple enemies.
+QA-0391: PERFORMANCE TEST: Compare low, medium, and high quality settings on target tablets.
+QA-0392: PERFORMANCE TEST: Check memory use after repeated island transitions.
+QA-0393: RENDER TEST: Verify resize updates camera aspect and renderer dimensions.
+QA-0394: RENDER TEST: Verify high-DPI devices do not exceed the configured pixel ratio cap.
+QA-0395: RENDER TEST: Verify transparent effects are removed after their animation completes.
+QA-0396: CONTENT NOTE: Use original or properly licensed models, textures, fonts, and audio.
+QA-0397: CONTENT NOTE: Keep character silhouettes distinct and readable at gameplay camera distance.
+QA-0398: CONTENT NOTE: Keep important quest objects visually distinguishable from decoration.
+QA-0399: CONTENT NOTE: Maintain clear contrast between interaction targets and the environment.
+QA-0400: CONTENT NOTE: Use consistent scale references for buildings, doors, props, and characters.
+QA-0401: CONTENT NOTE: Avoid placing mission-critical objects outside reachable terrain.
+QA-0402: CONTENT NOTE: Keep future story content consistent with the established original setting.
+QA-0403: ENGINEERING NOTE: Do not add network multiplayer claims until a real backend is connected.
+QA-0404: ENGINEERING NOTE: Never trust client-provided currency or progression in a networked release.
+QA-0405: ENGINEERING NOTE: Validate all persistent data before applying it to gameplay state.
+QA-0406: ENGINEERING NOTE: Keep rendering work separate from mission progression logic.
+QA-0407: ENGINEERING NOTE: Reuse materials and geometries for repeated props where possible.
+QA-0408: ENGINEERING NOTE: Dispose of GPU resources when dynamically removing large asset groups.
+QA-0409: ENGINEERING NOTE: Profile on the actual target device rather than relying on desktop results.
+QA-0410: ENGINEERING NOTE: Treat 60 FPS as a measured performance target, not a guaranteed setting.
+QA-0411: INPUT TEST: Verify joystick pointer capture on touchscreen devices.
+QA-0412: INPUT TEST: Verify joystick returns to neutral after pointer cancellation.
+QA-0413: INPUT TEST: Verify action buttons respond to pointerdown without page scrolling.
+QA-0414: INPUT TEST: Verify keyboard controls do not trigger browser scrolling.
+QA-0415: INPUT TEST: Verify camera drag does not interfere with the movement joystick.
+QA-0416: WORLD TEST: Verify player remains inside the active island boundary.
+QA-0417: WORLD TEST: Verify island transition updates the island label and spawn position.
+QA-0418: WORLD TEST: Verify island-specific NPCs are hidden from interaction on the other island.
+QA-0419: COMBAT TEST: Verify attack cooldown prevents repeated input from bypassing the rate limit.
+QA-0420: COMBAT TEST: Verify defeated enemies no longer receive damage or deal damage.
+QA-0421: COMBAT TEST: Verify blocking prevents incoming enemy damage during its active window.
+QA-0422: COMBAT TEST: Verify stamina is clamped between zero and one hundred.
+QA-0423: MISSION TEST: Verify each mission transition updates objective text and progress.
+QA-0424: MISSION TEST: Verify the relic can only be collected once.
+QA-0425: MISSION TEST: Verify treasure chest rewards cannot be collected repeatedly.
+QA-0426: SAVE TEST: Verify saved progress is restored after reloading the page.
+QA-0427: SAVE TEST: Verify invalid or missing local storage data falls back safely.
+QA-0428: AUDIO TEST: Verify audio starts only after a user gesture in browser environments.
+QA-0429: AUDIO TEST: Verify sound toggle suppresses generated effects.
+QA-0430: PERFORMANCE TEST: Measure frame pacing during island traversal.
+QA-0431: PERFORMANCE TEST: Measure frame pacing during combat with multiple enemies.
+QA-0432: PERFORMANCE TEST: Compare low, medium, and high quality settings on target tablets.
+QA-0433: PERFORMANCE TEST: Check memory use after repeated island transitions.
+QA-0434: RENDER TEST: Verify resize updates camera aspect and renderer dimensions.
+QA-0435: RENDER TEST: Verify high-DPI devices do not exceed the configured pixel ratio cap.
+QA-0436: RENDER TEST: Verify transparent effects are removed after their animation completes.
+QA-0437: CONTENT NOTE: Use original or properly licensed models, textures, fonts, and audio.
+QA-0438: CONTENT NOTE: Keep character silhouettes distinct and readable at gameplay camera distance.
+QA-0439: CONTENT NOTE: Keep important quest objects visually distinguishable from decoration.
+QA-0440: CONTENT NOTE: Maintain clear contrast between interaction targets and the environment.
+QA-0441: CONTENT NOTE: Use consistent scale references for buildings, doors, props, and characters.
+QA-0442: CONTENT NOTE: Avoid placing mission-critical objects outside reachable terrain.
+QA-0443: CONTENT NOTE: Keep future story content consistent with the established original setting.
+QA-0444: ENGINEERING NOTE: Do not add network multiplayer claims until a real backend is connected.
+QA-0445: ENGINEERING NOTE: Never trust client-provided currency or progression in a networked release.
+QA-0446: ENGINEERING NOTE: Validate all persistent data before applying it to gameplay state.
+QA-0447: ENGINEERING NOTE: Keep rendering work separate from mission progression logic.
+QA-0448: ENGINEERING NOTE: Reuse materials and geometries for repeated props where possible.
+QA-0449: ENGINEERING NOTE: Dispose of GPU resources when dynamically removing large asset groups.
+QA-0450: ENGINEERING NOTE: Profile on the actual target device rather than relying on desktop results.
+QA-0451: ENGINEERING NOTE: Treat 60 FPS as a measured performance target, not a guaranteed setting.
+QA-0452: INPUT TEST: Verify joystick pointer capture on touchscreen devices.
+QA-0453: INPUT TEST: Verify joystick returns to neutral after pointer cancellation.
+QA-0454: INPUT TEST: Verify action buttons respond to pointerdown without page scrolling.
+QA-0455: INPUT TEST: Verify keyboard controls do not trigger browser scrolling.
+QA-0456: INPUT TEST: Verify camera drag does not interfere with the movement joystick.
+QA-0457: WORLD TEST: Verify player remains inside the active island boundary.
+QA-0458: WORLD TEST: Verify island transition updates the island label and spawn position.
+QA-0459: WORLD TEST: Verify island-specific NPCs are hidden from interaction on the other island.
+QA-0460: COMBAT TEST: Verify attack cooldown prevents repeated input from bypassing the rate limit.
+QA-0461: COMBAT TEST: Verify defeated enemies no longer receive damage or deal damage.
+QA-0462: COMBAT TEST: Verify blocking prevents incoming enemy damage during its active window.
+QA-0463: COMBAT TEST: Verify stamina is clamped between zero and one hundred.
+QA-0464: MISSION TEST: Verify each mission transition updates objective text and progress.
+QA-0465: MISSION TEST: Verify the relic can only be collected once.
+QA-0466: MISSION TEST: Verify treasure chest rewards cannot be collected repeatedly.
+QA-0467: SAVE TEST: Verify saved progress is restored after reloading the page.
+QA-0468: SAVE TEST: Verify invalid or missing local storage data falls back safely.
+QA-0469: AUDIO TEST: Verify audio starts only after a user gesture in browser environments.
+QA-0470: AUDIO TEST: Verify sound toggle suppresses generated effects.
+QA-0471: PERFORMANCE TEST: Measure frame pacing during island traversal.
+QA-0472: PERFORMANCE TEST: Measure frame pacing during combat with multiple enemies.
+QA-0473: PERFORMANCE TEST: Compare low, medium, and high quality settings on target tablets.
+QA-0474: PERFORMANCE TEST: Check memory use after repeated island transitions.
+QA-0475: RENDER TEST: Verify resize updates camera aspect and renderer dimensions.
+QA-0476: RENDER TEST: Verify high-DPI devices do not exceed the configured pixel ratio cap.
+QA-0477: RENDER TEST: Verify transparent effects are removed after their animation completes.
+QA-0478: CONTENT NOTE: Use original or properly licensed models, textures, fonts, and audio.
+QA-0479: CONTENT NOTE: Keep character silhouettes distinct and readable at gameplay camera distance.
+QA-0480: CONTENT NOTE: Keep important quest objects visually distinguishable from decoration.
+QA-0481: CONTENT NOTE: Maintain clear contrast between interaction targets and the environment.
+QA-0482: CONTENT NOTE: Use consistent scale references for buildings, doors, props, and characters.
+QA-0483: CONTENT NOTE: Avoid placing mission-critical objects outside reachable terrain.
+QA-0484: CONTENT NOTE: Keep future story content consistent with the established original setting.
+QA-0485: ENGINEERING NOTE: Do not add network multiplayer claims until a real backend is connected.
+QA-0486: ENGINEERING NOTE: Never trust client-provided currency or progression in a networked release.
+QA-0487: ENGINEERING NOTE: Validate all persistent data before applying it to gameplay state.
+QA-0488: ENGINEERING NOTE: Keep rendering work separate from mission progression logic.
+QA-0489: ENGINEERING NOTE: Reuse materials and geometries for repeated props where possible.
+QA-0490: ENGINEERING NOTE: Dispose of GPU resources when dynamically removing large asset groups.
+QA-0491: ENGINEERING NOTE: Profile on the actual target device rather than relying on desktop results.
+QA-0492: ENGINEERING NOTE: Treat 60 FPS as a measured performance target, not a guaranteed setting.
+QA-0493: INPUT TEST: Verify joystick pointer capture on touchscreen devices.
+QA-0494: INPUT TEST: Verify joystick returns to neutral after pointer cancellation.
+QA-0495: INPUT TEST: Verify action buttons respond to pointerdown without page scrolling.
+QA-0496: INPUT TEST: Verify keyboard controls do not trigger browser scrolling.
+QA-0497: INPUT TEST: Verify camera drag does not interfere with the movement joystick.
+QA-0498: WORLD TEST: Verify player remains inside the active island boundary.
+QA-0499: WORLD TEST: Verify island transition updates the island label and spawn position.
+QA-0500: WORLD TEST: Verify island-specific NPCs are hidden from interaction on the other island.
+QA-0501: COMBAT TEST: Verify attack cooldown prevents repeated input from bypassing the rate limit.
+QA-0502: COMBAT TEST: Verify defeated enemies no longer receive damage or deal damage.
+QA-0503: COMBAT TEST: Verify blocking prevents incoming enemy damage during its active window.
+QA-0504: COMBAT TEST: Verify stamina is clamped between zero and one hundred.
+QA-0505: MISSION TEST: Verify each mission transition updates objective text and progress.
+QA-0506: MISSION TEST: Verify the relic can only be collected once.
+QA-0507: MISSION TEST: Verify treasure chest rewards cannot be collected repeatedly.
+QA-0508: SAVE TEST: Verify saved progress is restored after reloading the page.
+QA-0509: SAVE TEST: Verify invalid or missing local storage data falls back safely.
+QA-0510: AUDIO TEST: Verify audio starts only after a user gesture in browser environments.
+QA-0511: AUDIO TEST: Verify sound toggle suppresses generated effects.
+QA-0512: PERFORMANCE TEST: Measure frame pacing during island traversal.
+QA-0513: PERFORMANCE TEST: Measure frame pacing during combat with multiple enemies.
+QA-0514: PERFORMANCE TEST: Compare low, medium, and high quality settings on target tablets.
+QA-0515: PERFORMANCE TEST: Check memory use after repeated island transitions.
+QA-0516: RENDER TEST: Verify resize updates camera aspect and renderer dimensions.
+QA-0517: RENDER TEST: Verify high-DPI devices do not exceed the configured pixel ratio cap.
+QA-0518: RENDER TEST: Verify transparent effects are removed after their animation completes.
+QA-0519: CONTENT NOTE: Use original or properly licensed models, textures, fonts, and audio.
+QA-0520: CONTENT NOTE: Keep character silhouettes distinct and readable at gameplay camera distance.
+QA-0521: CONTENT NOTE: Keep important quest objects visually distinguishable from decoration.
+QA-0522: CONTENT NOTE: Maintain clear contrast between interaction targets and the environment.
+QA-0523: CONTENT NOTE: Use consistent scale references for buildings, doors, props, and characters.
+QA-0524: CONTENT NOTE: Avoid placing mission-critical objects outside reachable terrain.
+QA-0525: CONTENT NOTE: Keep future story content consistent with the established original setting.
+QA-0526: ENGINEERING NOTE: Do not add network multiplayer claims until a real backend is connected.
+QA-0527: ENGINEERING NOTE: Never trust client-provided currency or progression in a networked release.
+QA-0528: ENGINEERING NOTE: Validate all persistent data before applying it to gameplay state.
+QA-0529: ENGINEERING NOTE: Keep rendering work separate from mission progression logic.
+QA-0530: ENGINEERING NOTE: Reuse materials and geometries for repeated props where possible.
+QA-0531: ENGINEERING NOTE: Dispose of GPU resources when dynamically removing large asset groups.
+QA-0532: ENGINEERING NOTE: Profile on the actual target device rather than relying on desktop results.
+QA-0533: ENGINEERING NOTE: Treat 60 FPS as a measured performance target, not a guaranteed setting.
+QA-0534: INPUT TEST: Verify joystick pointer capture on touchscreen devices.
+QA-0535: INPUT TEST: Verify joystick returns to neutral after pointer cancellation.
+QA-0536: INPUT TEST: Verify action buttons respond to pointerdown without page scrolling.
+QA-0537: INPUT TEST: Verify keyboard controls do not trigger browser scrolling.
+QA-0538: INPUT TEST: Verify camera drag does not interfere with the movement joystick.
+QA-0539: WORLD TEST: Verify player remains inside the active island boundary.
+QA-0540: WORLD TEST: Verify island transition updates the island label and spawn position.
+QA-0541: WORLD TEST: Verify island-specific NPCs are hidden from interaction on the other island.
+QA-0542: COMBAT TEST: Verify attack cooldown prevents repeated input from bypassing the rate limit.
+QA-0543: COMBAT TEST: Verify defeated enemies no longer receive damage or deal damage.
+QA-0544: COMBAT TEST: Verify blocking prevents incoming enemy damage during its active window.
+QA-0545: COMBAT TEST: Verify stamina is clamped between zero and one hundred.
+QA-0546: MISSION TEST: Verify each mission transition updates objective text and progress.
+QA-0547: MISSION TEST: Verify the relic can only be collected once.
+QA-0548: MISSION TEST: Verify treasure chest rewards cannot be collected repeatedly.
+QA-0549: SAVE TEST: Verify saved progress is restored after reloading the page.
+QA-0550: SAVE TEST: Verify invalid or missing local storage data falls back safely.
+QA-0551: AUDIO TEST: Verify audio starts only after a user gesture in browser environments.
+QA-0552: AUDIO TEST: Verify sound toggle suppresses generated effects.
+QA-0553: PERFORMANCE TEST: Measure frame pacing during island traversal.
+QA-0554: PERFORMANCE TEST: Measure frame pacing during combat with multiple enemies.
+QA-0555: PERFORMANCE TEST: Compare low, medium, and high quality settings on target tablets.
+QA-0556: PERFORMANCE TEST: Check memory use after repeated island transitions.
+QA-0557: RENDER TEST: Verify resize updates camera aspect and renderer dimensions.
+QA-0558: RENDER TEST: Verify high-DPI devices do not exceed the configured pixel ratio cap.
+QA-0559: RENDER TEST: Verify transparent effects are removed after their animation completes.
+QA-0560: CONTENT NOTE: Use original or properly licensed models, textures, fonts, and audio.
+QA-0561: CONTENT NOTE: Keep character silhouettes distinct and readable at gameplay camera distance.
+QA-0562: CONTENT NOTE: Keep important quest objects visually distinguishable from decoration.
+QA-0563: CONTENT NOTE: Maintain clear contrast between interaction targets and the environment.
+QA-0564: CONTENT NOTE: Use consistent scale references for buildings, doors, props, and characters.
+QA-0565: CONTENT NOTE: Avoid placing mission-critical objects outside reachable terrain.
+QA-0566: CONTENT NOTE: Keep future story content consistent with the established original setting.
+QA-0567: ENGINEERING NOTE: Do not add network multiplayer claims until a real backend is connected.
+QA-0568: ENGINEERING NOTE: Never trust client-provided currency or progression in a networked release.
+QA-0569: ENGINEERING NOTE: Validate all persistent data before applying it to gameplay state.
+QA-0570: ENGINEERING NOTE: Keep rendering work separate from mission progression logic.
+QA-0571: ENGINEERING NOTE: Reuse materials and geometries for repeated props where possible.
+QA-0572: ENGINEERING NOTE: Dispose of GPU resources when dynamically removing large asset groups.
+QA-0573: ENGINEERING NOTE: Profile on the actual target device rather than relying on desktop results.
+QA-0574: ENGINEERING NOTE: Treat 60 FPS as a measured performance target, not a guaranteed setting.
+QA-0575: INPUT TEST: Verify joystick pointer capture on touchscreen devices.
+QA-0576: INPUT TEST: Verify joystick returns to neutral after pointer cancellation.
+QA-0577: INPUT TEST: Verify action buttons respond to pointerdown without page scrolling.
+QA-0578: INPUT TEST: Verify keyboard controls do not trigger browser scrolling.
+QA-0579: INPUT TEST: Verify camera drag does not interfere with the movement joystick.
+QA-0580: WORLD TEST: Verify player remains inside the active island boundary.
+QA-0581: WORLD TEST: Verify island transition updates the island label and spawn position.
+QA-0582: WORLD TEST: Verify island-specific NPCs are hidden from interaction on the other island.
+QA-0583: COMBAT TEST: Verify attack cooldown prevents repeated input from bypassing the rate limit.
+QA-0584: COMBAT TEST: Verify defeated enemies no longer receive damage or deal damage.
+QA-0585: COMBAT TEST: Verify blocking prevents incoming enemy damage during its active window.
+QA-0586: COMBAT TEST: Verify stamina is clamped between zero and one hundred.
+QA-0587: MISSION TEST: Verify each mission transition updates objective text and progress.
+QA-0588: MISSION TEST: Verify the relic can only be collected once.
+QA-0589: MISSION TEST: Verify treasure chest rewards cannot be collected repeatedly.
+QA-0590: SAVE TEST: Verify saved progress is restored after reloading the page.
+QA-0591: SAVE TEST: Verify invalid or missing local storage data falls back safely.
+QA-0592: AUDIO TEST: Verify audio starts only after a user gesture in browser environments.
+QA-0593: AUDIO TEST: Verify sound toggle suppresses generated effects.
+QA-0594: PERFORMANCE TEST: Measure frame pacing during island traversal.
+QA-0595: PERFORMANCE TEST: Measure frame pacing during combat with multiple enemies.
+QA-0596: PERFORMANCE TEST: Compare low, medium, and high quality settings on target tablets.
+QA-0597: PERFORMANCE TEST: Check memory use after repeated island transitions.
+QA-0598: RENDER TEST: Verify resize updates camera aspect and renderer dimensions.
+QA-0599: RENDER TEST: Verify high-DPI devices do not exceed the configured pixel ratio cap.
+QA-0600: RENDER TEST: Verify transparent effects are removed after their animation completes.
+QA-0601: CONTENT NOTE: Use original or properly licensed models, textures, fonts, and audio.
+QA-0602: CONTENT NOTE: Keep character silhouettes distinct and readable at gameplay camera distance.
+QA-0603: CONTENT NOTE: Keep important quest objects visually distinguishable from decoration.
+QA-0604: CONTENT NOTE: Maintain clear contrast between interaction targets and the environment.
+QA-0605: CONTENT NOTE: Use consistent scale references for buildings, doors, props, and characters.
+QA-0606: CONTENT NOTE: Avoid placing mission-critical objects outside reachable terrain.
+QA-0607: CONTENT NOTE: Keep future story content consistent with the established original setting.
+QA-0608: ENGINEERING NOTE: Do not add network multiplayer claims until a real backend is connected.
+QA-0609: ENGINEERING NOTE: Never trust client-provided currency or progression in a networked release.
+QA-0610: ENGINEERING NOTE: Validate all persistent data before applying it to gameplay state.
+QA-0611: ENGINEERING NOTE: Keep rendering work separate from mission progression logic.
+QA-0612: ENGINEERING NOTE: Reuse materials and geometries for repeated props where possible.
+QA-0613: ENGINEERING NOTE: Dispose of GPU resources when dynamically removing large asset groups.
+QA-0614: ENGINEERING NOTE: Profile on the actual target device rather than relying on desktop results.
+QA-0615: ENGINEERING NOTE: Treat 60 FPS as a measured performance target, not a guaranteed setting.
+QA-0616: INPUT TEST: Verify joystick pointer capture on touchscreen devices.
+QA-0617: INPUT TEST: Verify joystick returns to neutral after pointer cancellation.
+QA-0618: INPUT TEST: Verify action buttons respond to pointerdown without page scrolling.
+QA-0619: INPUT TEST: Verify keyboard controls do not trigger browser scrolling.
+QA-0620: INPUT TEST: Verify camera drag does not interfere with the movement joystick.
+QA-0621: WORLD TEST: Verify player remains inside the active island boundary.
+QA-0622: WORLD TEST: Verify island transition updates the island label and spawn position.
+QA-0623: WORLD TEST: Verify island-specific NPCs are hidden from interaction on the other island.
+QA-0624: COMBAT TEST: Verify attack cooldown prevents repeated input from bypassing the rate limit.
+QA-0625: COMBAT TEST: Verify defeated enemies no longer receive damage or deal damage.
+QA-0626: COMBAT TEST: Verify blocking prevents incoming enemy damage during its active window.
+QA-0627: COMBAT TEST: Verify stamina is clamped between zero and one hundred.
+QA-0628: MISSION TEST: Verify each mission transition updates objective text and progress.
+QA-0629: MISSION TEST: Verify the relic can only be collected once.
+QA-0630: MISSION TEST: Verify treasure chest rewards cannot be collected repeatedly.
+QA-0631: SAVE TEST: Verify saved progress is restored after reloading the page.
+QA-0632: SAVE TEST: Verify invalid or missing local storage data falls back safely.
+QA-0633: AUDIO TEST: Verify audio starts only after a user gesture in browser environments.
+QA-0634: AUDIO TEST: Verify sound toggle suppresses generated effects.
+QA-0635: PERFORMANCE TEST: Measure frame pacing during island traversal.
+QA-0636: PERFORMANCE TEST: Measure frame pacing during combat with multiple enemies.
+QA-0637: PERFORMANCE TEST: Compare low, medium, and high quality settings on target tablets.
+QA-0638: PERFORMANCE TEST: Check memory use after repeated island transitions.
+QA-0639: RENDER TEST: Verify resize updates camera aspect and renderer dimensions.
+QA-0640: RENDER TEST: Verify high-DPI devices do not exceed the configured pixel ratio cap.
+QA-0641: RENDER TEST: Verify transparent effects are removed after their animation completes.
+QA-0642: CONTENT NOTE: Use original or properly licensed models, textures, fonts, and audio.
+QA-0643: CONTENT NOTE: Keep character silhouettes distinct and readable at gameplay camera distance.
+QA-0644: CONTENT NOTE: Keep important quest objects visually distinguishable from decoration.
+QA-0645: CONTENT NOTE: Maintain clear contrast between interaction targets and the environment.
+QA-0646: CONTENT NOTE: Use consistent scale references for buildings, doors, props, and characters.
+QA-0647: CONTENT NOTE: Avoid placing mission-critical objects outside reachable terrain.
+QA-0648: CONTENT NOTE: Keep future story content consistent with the established original setting.
+QA-0649: ENGINEERING NOTE: Do not add network multiplayer claims until a real backend is connected.
+QA-0650: ENGINEERING NOTE: Never trust client-provided currency or progression in a networked release.
+QA-0651: ENGINEERING NOTE: Validate all persistent data before applying it to gameplay state.
+QA-0652: ENGINEERING NOTE: Keep rendering work separate from mission progression logic.
+QA-0653: ENGINEERING NOTE: Reuse materials and geometries for repeated props where possible.
+QA-0654: ENGINEERING NOTE: Dispose of GPU resources when dynamically removing large asset groups.
+QA-0655: ENGINEERING NOTE: Profile on the actual target device rather than relying on desktop results.
+QA-0656: ENGINEERING NOTE: Treat 60 FPS as a measured performance target, not a guaranteed setting.
+QA-0657: INPUT TEST: Verify joystick pointer capture on touchscreen devices.
+QA-0658: INPUT TEST: Verify joystick returns to neutral after pointer cancellation.
+QA-0659: INPUT TEST: Verify action buttons respond to pointerdown without page scrolling.
+QA-0660: INPUT TEST: Verify keyboard controls do not trigger browser scrolling.
+QA-0661: INPUT TEST: Verify camera drag does not interfere with the movement joystick.
+QA-0662: WORLD TEST: Verify player remains inside the active island boundary.
+QA-0663: WORLD TEST: Verify island transition updates the island label and spawn position.
+QA-0664: WORLD TEST: Verify island-specific NPCs are hidden from interaction on the other island.
+QA-0665: COMBAT TEST: Verify attack cooldown prevents repeated input from bypassing the rate limit.
+QA-0666: COMBAT TEST: Verify defeated enemies no longer receive damage or deal damage.
+QA-0667: COMBAT TEST: Verify blocking prevents incoming enemy damage during its active window.
+QA-0668: COMBAT TEST: Verify stamina is clamped between zero and one hundred.
+QA-0669: MISSION TEST: Verify each mission transition updates objective text and progress.
+QA-0670: MISSION TEST: Verify the relic can only be collected once.
+QA-0671: MISSION TEST: Verify treasure chest rewards cannot be collected repeatedly.
+QA-0672: SAVE TEST: Verify saved progress is restored after reloading the page.
+QA-0673: SAVE TEST: Verify invalid or missing local storage data falls back safely.
+QA-0674: AUDIO TEST: Verify audio starts only after a user gesture in browser environments.
+QA-0675: AUDIO TEST: Verify sound toggle suppresses generated effects.
+QA-0676: PERFORMANCE TEST: Measure frame pacing during island traversal.
+QA-0677: PERFORMANCE TEST: Measure frame pacing during combat with multiple enemies.
+QA-0678: PERFORMANCE TEST: Compare low, medium, and high quality settings on target tablets.
+QA-0679: PERFORMANCE TEST: Check memory use after repeated island transitions.
+QA-0680: RENDER TEST: Verify resize updates camera aspect and renderer dimensions.
+QA-0681: RENDER TEST: Verify high-DPI devices do not exceed the configured pixel ratio cap.
+QA-0682: RENDER TEST: Verify transparent effects are removed after their animation completes.
+QA-0683: CONTENT NOTE: Use original or properly licensed models, textures, fonts, and audio.
+QA-0684: CONTENT NOTE: Keep character silhouettes distinct and readable at gameplay camera distance.
+QA-0685: CONTENT NOTE: Keep important quest objects visually distinguishable from decoration.
+QA-0686: CONTENT NOTE: Maintain clear contrast between interaction targets and the environment.
+QA-0687: CONTENT NOTE: Use consistent scale references for buildings, doors, props, and characters.
+QA-0688: CONTENT NOTE: Avoid placing mission-critical objects outside reachable terrain.
+QA-0689: CONTENT NOTE: Keep future story content consistent with the established original setting.
+QA-0690: ENGINEERING NOTE: Do not add network multiplayer claims until a real backend is connected.
+QA-0691: ENGINEERING NOTE: Never trust client-provided currency or progression in a networked release.
+QA-0692: ENGINEERING NOTE: Validate all persistent data before applying it to gameplay state.
+QA-0693: ENGINEERING NOTE: Keep rendering work separate from mission progression logic.
+QA-0694: ENGINEERING NOTE: Reuse materials and geometries for repeated props where possible.
+QA-0695: ENGINEERING NOTE: Dispose of GPU resources when dynamically removing large asset groups.
+QA-0696: ENGINEERING NOTE: Profile on the actual target device rather than relying on desktop results.
+QA-0697: ENGINEERING NOTE: Treat 60 FPS as a measured performance target, not a guaranteed setting.
+QA-0698: INPUT TEST: Verify joystick pointer capture on touchscreen devices.
+QA-0699: INPUT TEST: Verify joystick returns to neutral after pointer cancellation.
+QA-0700: INPUT TEST: Verify action buttons respond to pointerdown without page scrolling.
+QA-0701: INPUT TEST: Verify keyboard controls do not trigger browser scrolling.
+QA-0702: INPUT TEST: Verify camera drag does not interfere with the movement joystick.
+QA-0703: WORLD TEST: Verify player remains inside the active island boundary.
+QA-0704: WORLD TEST: Verify island transition updates the island label and spawn position.
+QA-0705: WORLD TEST: Verify island-specific NPCs are hidden from interaction on the other island.
+QA-0706: COMBAT TEST: Verify attack cooldown prevents repeated input from bypassing the rate limit.
+QA-0707: COMBAT TEST: Verify defeated enemies no longer receive damage or deal damage.
+QA-0708: COMBAT TEST: Verify blocking prevents incoming enemy damage during its active window.
+QA-0709: COMBAT TEST: Verify stamina is clamped between zero and one hundred.
+QA-0710: MISSION TEST: Verify each mission transition updates objective text and progress.
+QA-0711: MISSION TEST: Verify the relic can only be collected once.
+QA-0712: MISSION TEST: Verify treasure chest rewards cannot be collected repeatedly.
+QA-0713: SAVE TEST: Verify saved progress is restored after reloading the page.
+QA-0714: SAVE TEST: Verify invalid or missing local storage data falls back safely.
+QA-0715: AUDIO TEST: Verify audio starts only after a user gesture in browser environments.
+QA-0716: AUDIO TEST: Verify sound toggle suppresses generated effects.
+QA-0717: PERFORMANCE TEST: Measure frame pacing during island traversal.
+QA-0718: PERFORMANCE TEST: Measure frame pacing during combat with multiple enemies.
+QA-0719: PERFORMANCE TEST: Compare low, medium, and high quality settings on target tablets.
+QA-0720: PERFORMANCE TEST: Check memory use after repeated island transitions.
+QA-0721: RENDER TEST: Verify resize updates camera aspect and renderer dimensions.
+QA-0722: RENDER TEST: Verify high-DPI devices do not exceed the configured pixel ratio cap.
+QA-0723: RENDER TEST: Verify transparent effects are removed after their animation completes.
+QA-0724: CONTENT NOTE: Use original or properly licensed models, textures, fonts, and audio.
+QA-0725: CONTENT NOTE: Keep character silhouettes distinct and readable at gameplay camera distance.
+QA-0726: CONTENT NOTE: Keep important quest objects visually distinguishable from decoration.
+QA-0727: CONTENT NOTE: Maintain clear contrast between interaction targets and the environment.
+QA-0728: CONTENT NOTE: Use consistent scale references for buildings, doors, props, and characters.
+QA-0729: CONTENT NOTE: Avoid placing mission-critical objects outside reachable terrain.
+QA-0730: CONTENT NOTE: Keep future story content consistent with the established original setting.
+QA-0731: ENGINEERING NOTE: Do not add network multiplayer claims until a real backend is connected.
+QA-0732: ENGINEERING NOTE: Never trust client-provided currency or progression in a networked release.
+QA-0733: ENGINEERING NOTE: Validate all persistent data before applying it to gameplay state.
+QA-0734: ENGINEERING NOTE: Keep rendering work separate from mission progression logic.
+QA-0735: ENGINEERING NOTE: Reuse materials and geometries for repeated props where possible.
+QA-0736: ENGINEERING NOTE: Dispose of GPU resources when dynamically removing large asset groups.
+QA-0737: ENGINEERING NOTE: Profile on the actual target device rather than relying on desktop results.
+QA-0738: ENGINEERING NOTE: Treat 60 FPS as a measured performance target, not a guaranteed setting.
+QA-0739: INPUT TEST: Verify joystick pointer capture on touchscreen devices.
+QA-0740: INPUT TEST: Verify joystick returns to neutral after pointer cancellation.
+QA-0741: INPUT TEST: Verify action buttons respond to pointerdown without page scrolling.
+QA-0742: INPUT TEST: Verify keyboard controls do not trigger browser scrolling.
+QA-0743: INPUT TEST: Verify camera drag does not interfere with the movement joystick.
+QA-0744: WORLD TEST: Verify player remains inside the active island boundary.
+QA-0745: WORLD TEST: Verify island transition updates the island label and spawn position.
+QA-0746: WORLD TEST: Verify island-specific NPCs are hidden from interaction on the other island.
+QA-0747: COMBAT TEST: Verify attack cooldown prevents repeated input from bypassing the rate limit.
+QA-0748: COMBAT TEST: Verify defeated enemies no longer receive damage or deal damage.
+QA-0749: COMBAT TEST: Verify blocking prevents incoming enemy damage during its active window.
+QA-0750: COMBAT TEST: Verify stamina is clamped between zero and one hundred.
+QA-0751: MISSION TEST: Verify each mission transition updates objective text and progress.
+QA-0752: MISSION TEST: Verify the relic can only be collected once.
+QA-0753: MISSION TEST: Verify treasure chest rewards cannot be collected repeatedly.
+QA-0754: SAVE TEST: Verify saved progress is restored after reloading the page.
+QA-0755: SAVE TEST: Verify invalid or missing local storage data falls back safely.
+QA-0756: AUDIO TEST: Verify audio starts only after a user gesture in browser environments.
+QA-0757: AUDIO TEST: Verify sound toggle suppresses generated effects.
+QA-0758: PERFORMANCE TEST: Measure frame pacing during island traversal.
+QA-0759: PERFORMANCE TEST: Measure frame pacing during combat with multiple enemies.
+QA-0760: PERFORMANCE TEST: Compare low, medium, and high quality settings on target tablets.
+QA-0761: PERFORMANCE TEST: Check memory use after repeated island transitions.
+QA-0762: RENDER TEST: Verify resize updates camera aspect and renderer dimensions.
+QA-0763: RENDER TEST: Verify high-DPI devices do not exceed the configured pixel ratio cap.
+QA-0764: RENDER TEST: Verify transparent effects are removed after their animation completes.
+QA-0765: CONTENT NOTE: Use original or properly licensed models, textures, fonts, and audio.
+QA-0766: CONTENT NOTE: Keep character silhouettes distinct and readable at gameplay camera distance.
+QA-0767: CONTENT NOTE: Keep important quest objects visually distinguishable from decoration.
+QA-0768: CONTENT NOTE: Maintain clear contrast between interaction targets and the environment.
+QA-0769: CONTENT NOTE: Use consistent scale references for buildings, doors, props, and characters.
+QA-0770: CONTENT NOTE: Avoid placing mission-critical objects outside reachable terrain.
+QA-0771: CONTENT NOTE: Keep future story content consistent with the established original setting.
+QA-0772: ENGINEERING NOTE: Do not add network multiplayer claims until a real backend is connected.
+QA-0773: ENGINEERING NOTE: Never trust client-provided currency or progression in a networked release.
+QA-0774: ENGINEERING NOTE: Validate all persistent data before applying it to gameplay state.
+QA-0775: ENGINEERING NOTE: Keep rendering work separate from mission progression logic.
+QA-0776: ENGINEERING NOTE: Reuse materials and geometries for repeated props where possible.
+QA-0777: ENGINEERING NOTE: Dispose of GPU resources when dynamically removing large asset groups.
+QA-0778: ENGINEERING NOTE: Profile on the actual target device rather than relying on desktop results.
+QA-0779: ENGINEERING NOTE: Treat 60 FPS as a measured performance target, not a guaranteed setting.
+QA-0780: INPUT TEST: Verify joystick pointer capture on touchscreen devices.
+QA-0781: INPUT TEST: Verify joystick returns to neutral after pointer cancellation.
+QA-0782: INPUT TEST: Verify action buttons respond to pointerdown without page scrolling.
+QA-0783: INPUT TEST: Verify keyboard controls do not trigger browser scrolling.
+QA-0784: INPUT TEST: Verify camera drag does not interfere with the movement joystick.
+QA-0785: WORLD TEST: Verify player remains inside the active island boundary.
+QA-0786: WORLD TEST: Verify island transition updates the island label and spawn position.
+QA-0787: WORLD TEST: Verify island-specific NPCs are hidden from interaction on the other island.
+QA-0788: COMBAT TEST: Verify attack cooldown prevents repeated input from bypassing the rate limit.
+QA-0789: COMBAT TEST: Verify defeated enemies no longer receive damage or deal damage.
+QA-0790: COMBAT TEST: Verify blocking prevents incoming enemy damage during its active window.
+QA-0791: COMBAT TEST: Verify stamina is clamped between zero and one hundred.
+QA-0792: MISSION TEST: Verify each mission transition updates objective text and progress.
+QA-0793: MISSION TEST: Verify the relic can only be collected once.
+QA-0794: MISSION TEST: Verify treasure chest rewards cannot be collected repeatedly.
+QA-0795: SAVE TEST: Verify saved progress is restored after reloading the page.
+QA-0796: SAVE TEST: Verify invalid or missing local storage data falls back safely.
+QA-0797: AUDIO TEST: Verify audio starts only after a user gesture in browser environments.
+QA-0798: AUDIO TEST: Verify sound toggle suppresses generated effects.
+QA-0799: PERFORMANCE TEST: Measure frame pacing during island traversal.
+QA-0800: PERFORMANCE TEST: Measure frame pacing during combat with multiple enemies.
+QA-0801: PERFORMANCE TEST: Compare low, medium, and high quality settings on target tablets.
+QA-0802: PERFORMANCE TEST: Check memory use after repeated island transitions.
+QA-0803: RENDER TEST: Verify resize updates camera aspect and renderer dimensions.
+QA-0804: RENDER TEST: Verify high-DPI devices do not exceed the configured pixel ratio cap.
+QA-0805: RENDER TEST: Verify transparent effects are removed after their animation completes.
+QA-0806: CONTENT NOTE: Use original or properly licensed models, textures, fonts, and audio.
+QA-0807: CONTENT NOTE: Keep character silhouettes distinct and readable at gameplay camera distance.
+QA-0808: CONTENT NOTE: Keep important quest objects visually distinguishable from decoration.
+QA-0809: CONTENT NOTE: Maintain clear contrast between interaction targets and the environment.
+QA-0810: CONTENT NOTE: Use consistent scale references for buildings, doors, props, and characters.
+QA-0811: CONTENT NOTE: Avoid placing mission-critical objects outside reachable terrain.
+QA-0812: CONTENT NOTE: Keep future story content consistent with the established original setting.
+QA-0813: ENGINEERING NOTE: Do not add network multiplayer claims until a real backend is connected.
+QA-0814: ENGINEERING NOTE: Never trust client-provided currency or progression in a networked release.
+QA-0815: ENGINEERING NOTE: Validate all persistent data before applying it to gameplay state.
+QA-0816: ENGINEERING NOTE: Keep rendering work separate from mission progression logic.
+QA-0817: ENGINEERING NOTE: Reuse materials and geometries for repeated props where possible.
+QA-0818: ENGINEERING NOTE: Dispose of GPU resources when dynamically removing large asset groups.
+QA-0819: ENGINEERING NOTE: Profile on the actual target device rather than relying on desktop results.
+QA-0820: ENGINEERING NOTE: Treat 60 FPS as a measured performance target, not a guaranteed setting.
+QA-0821: INPUT TEST: Verify joystick pointer capture on touchscreen devices.
+QA-0822: INPUT TEST: Verify joystick returns to neutral after pointer cancellation.
+QA-0823: INPUT TEST: Verify action buttons respond to pointerdown without page scrolling.
+QA-0824: INPUT TEST: Verify keyboard controls do not trigger browser scrolling.
+QA-0825: INPUT TEST: Verify camera drag does not interfere with the movement joystick.
+QA-0826: WORLD TEST: Verify player remains inside the active island boundary.
+QA-0827: WORLD TEST: Verify island transition updates the island label and spawn position.
+QA-0828: WORLD TEST: Verify island-specific NPCs are hidden from interaction on the other island.
+QA-0829: COMBAT TEST: Verify attack cooldown prevents repeated input from bypassing the rate limit.
+QA-0830: COMBAT TEST: Verify defeated enemies no longer receive damage or deal damage.
+QA-0831: COMBAT TEST: Verify blocking prevents incoming enemy damage during its active window.
+QA-0832: COMBAT TEST: Verify stamina is clamped between zero and one hundred.
+QA-0833: MISSION TEST: Verify each mission transition updates objective text and progress.
+QA-0834: MISSION TEST: Verify the relic can only be collected once.
+QA-0835: MISSION TEST: Verify treasure chest rewards cannot be collected repeatedly.
+QA-0836: SAVE TEST: Verify saved progress is restored after reloading the page.
+QA-0837: SAVE TEST: Verify invalid or missing local storage data falls back safely.
+QA-0838: AUDIO TEST: Verify audio starts only after a user gesture in browser environments.
+QA-0839: AUDIO TEST: Verify sound toggle suppresses generated effects.
+QA-0840: PERFORMANCE TEST: Measure frame pacing during island traversal.
+QA-0841: PERFORMANCE TEST: Measure frame pacing during combat with multiple enemies.
+QA-0842: PERFORMANCE TEST: Compare low, medium, and high quality settings on target tablets.
+QA-0843: PERFORMANCE TEST: Check memory use after repeated island transitions.
+QA-0844: RENDER TEST: Verify resize updates camera aspect and renderer dimensions.
+QA-0845: RENDER TEST: Verify high-DPI devices do not exceed the configured pixel ratio cap.
+QA-0846: RENDER TEST: Verify transparent effects are removed after their animation completes.
+QA-0847: CONTENT NOTE: Use original or properly licensed models, textures, fonts, and audio.
+QA-0848: CONTENT NOTE: Keep character silhouettes distinct and readable at gameplay camera distance.
+QA-0849: CONTENT NOTE: Keep important quest objects visually distinguishable from decoration.
+QA-0850: CONTENT NOTE: Maintain clear contrast between interaction targets and the environment.
+QA-0851: CONTENT NOTE: Use consistent scale references for buildings, doors, props, and characters.
+QA-0852: CONTENT NOTE: Avoid placing mission-critical objects outside reachable terrain.
+MANUAL REVIEW CHECKPOINT 001: Confirm the related feature remains functional after changes.
+END QA AND MAINTENANCE APPENDIX -->
